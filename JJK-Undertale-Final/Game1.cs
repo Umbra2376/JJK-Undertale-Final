@@ -21,6 +21,11 @@ namespace JJK_Undertale_Final
         private GraphicsDeviceManager _graphics;
         private SpriteBatch _spriteBatch;
         private Matrix _transformMatrix;
+        float shakeTimer = 0f;
+        float shakeDuration = 0f;
+        float shakeIntensity = 0f;
+        Vector2 shakeOffset = Vector2.Zero;
+        Random shakeRandom = new Random();
         Texture2D titleImg, dodgeBoxT, soulSpirteT, charHBarT, enemyHBarT, charCEBarT, emptyBox, punchSelection, weaponSelection, skillSelection, barTexture;
         SpriteFont titleFont, stagesFont;
         Song titleSong, menuSong;
@@ -292,7 +297,6 @@ namespace JJK_Undertale_Final
             kurourushiSlash = Content.Load<Texture2D>("EnemyMoves/b5Attack1a");
             kurourushiEgg = Content.Load<Texture2D>("EnemyMoves/b5Attack1b");
 
-
             for (int i = 1; i < 6; i++)
                 punchAnimation.Add(Content.Load<Texture2D>("charAttacks/punch" + i));
             for (int i = 1; i < 6; i++)
@@ -321,9 +325,9 @@ namespace JJK_Undertale_Final
             MediaPlayer.IsRepeating = true;
             // TODO: use this.Content to load your game content here
         }
-
         protected override void Update(GameTime gameTime)
         {
+            UpdateScreenShake(gameTime);
             gamePadOld = gamePadCurrent;
             gamePadCurrent = GamePad.GetState(PlayerIndex.One);
             if (screen != Screen.Quit && gamePadCurrent.Triggers.Left > 0.5f && gamePadOld.Triggers.Left <= 0.5f)
@@ -464,7 +468,6 @@ namespace JJK_Undertale_Final
                             if (particleTime >= 0.1f)
                                 particleEngine.Enabled = false;
                         }
-
                         if (projectile.Position.X < dodgeBoxR.Left - 60 || projectile.Position.X > dodgeBoxR.Right + 60 || projectile.Position.Y < dodgeBoxR.Top - 60 || projectile.Position.Y > dodgeBoxR.Bottom + 60)
                             b1Projectiles.RemoveAt(i);
                     }
@@ -868,12 +871,12 @@ namespace JJK_Undertale_Final
                         punchSelectingB = false;
                         skillSelectingB = true;
                     }
-                    else if (punchSelectingB && equippedSkills.Count == 0)
+                    else if (punchSelectingB && equippedSkills.Count == 0 && selectedWeapon != "")
                     {
                         punchSelectingB = false;
                         weaponSelectingB = true;
                     }
-                    else if (skillSelectingB && selectedWeapon != null)
+                    else if (skillSelectingB && selectedWeapon != "")
                     {
                         skillSelectingB = false;
                         weaponSelectingB = true;
@@ -951,6 +954,15 @@ namespace JJK_Undertale_Final
                 }
                 if (playerAttack.Update(gameTime))
                 {
+                    if (playerAttack.Damage > 0)
+                    {
+                        float intensity = MathHelper.Clamp(playerAttack.Damage * 0.12f, 5f, 35f);
+                        float duration = MathHelper.Clamp(playerAttack.Damage * 0.002f, 0.15f, 0.6f);
+                        if (playerAttack.Damage >= 300)
+                            StartScreenShake(0.7f, 45f);
+                        else
+                            StartScreenShake(duration, intensity);
+                    }
                     enemyHealth -= playerAttack.Damage;
                     enemyHealth = Math.Max(0, enemyHealth);
                     switch (playerAttack.CurrentEffect)
@@ -1328,7 +1340,8 @@ namespace JJK_Undertale_Final
             GraphicsDevice.Clear(Color.Black);
 
             // TODO: Add your drawing code here
-            _spriteBatch.Begin(transformMatrix: _transformMatrix);
+            Matrix shakeMatrix = Matrix.CreateTranslation(shakeOffset.X, shakeOffset.Y, 0f);
+            _spriteBatch.Begin(transformMatrix: shakeMatrix * _transformMatrix);
 
             if (screen == Screen.Title)
             {
@@ -1518,7 +1531,7 @@ namespace JJK_Undertale_Final
                     _spriteBatch.Draw(skillSelection, skillOptionR, skillSelectingB ? Color.Yellow : Color.White);
                     if (equippedSkills.Count == 0)
                         _spriteBatch.Draw(menuOptions[13], skillOptionR, Color.White * 0.3f);
-                    if (selectedWeapon == null)
+                    if (selectedWeapon == "")
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
@@ -1549,7 +1562,7 @@ namespace JJK_Undertale_Final
                     _spriteBatch.Draw(skillSelection, skillOptionR, skillSelectingB ? Color.Yellow : Color.White);
                     if (equippedSkills.Count == 0)
                         _spriteBatch.Draw(menuOptions[13], skillOptionR, Color.White * 0.3f);
-                    if (selectedWeapon == null)
+                    if (selectedWeapon == "")
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
@@ -1580,7 +1593,7 @@ namespace JJK_Undertale_Final
                     _spriteBatch.Draw(skillSelection, skillOptionR, skillSelectingB ? Color.Yellow : Color.White);
                     if (equippedSkills.Count == 0)
                         _spriteBatch.Draw(menuOptions[13], skillOptionR, Color.White * 0.3f);
-                    if (selectedWeapon == null)
+                    if (selectedWeapon == "")
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
@@ -1611,7 +1624,7 @@ namespace JJK_Undertale_Final
                     _spriteBatch.Draw(skillSelection, skillOptionR, skillSelectingB ? Color.Yellow : Color.White);
                     if (equippedSkills.Count == 0)
                         _spriteBatch.Draw(menuOptions[13], skillOptionR, Color.White * 0.3f);
-                    if (selectedWeapon == null)
+                    if (selectedWeapon == "")
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
@@ -1642,7 +1655,7 @@ namespace JJK_Undertale_Final
                     _spriteBatch.Draw(skillSelection, skillOptionR, skillSelectingB ? Color.Yellow : Color.White);
                     if (equippedSkills.Count == 0)
                         _spriteBatch.Draw(menuOptions[13], skillOptionR, Color.White * 0.3f);
-                    if (selectedWeapon == null)
+                    if (selectedWeapon == "")
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
@@ -1673,7 +1686,7 @@ namespace JJK_Undertale_Final
                     _spriteBatch.Draw(skillSelection, skillOptionR, skillSelectingB ? Color.Yellow : Color.White);
                     if (equippedSkills.Count == 0)
                         _spriteBatch.Draw(menuOptions[13], skillOptionR, Color.White * 0.3f);
-                    if (selectedWeapon == null)
+                    if (selectedWeapon == "")
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
@@ -2701,25 +2714,52 @@ namespace JJK_Undertale_Final
 
             for (int i = 0; i < weaponList.Count; i++)
             {
+                string weapon = weaponList[i];
+                string rarity = GetWeaponRarity(weapon);
+                Color rarityColor = GetRarityColor(rarity);
+
                 int x = 500 + (i % 4 * 230);
                 int y = 150 + (i / 4 * 210);
 
-                Rectangle weaponR = new Rectangle(x, y, 200, 180);
+                Rectangle weaponR = new Rectangle(x, y, 200, 190);
+
                 if (i == weaponMenuIndex)
                     _spriteBatch.Draw(emptyBox, weaponR, Color.Yellow);
                 else
-                    _spriteBatch.Draw(emptyBox, weaponR, Color.White);
+                    _spriteBatch.Draw(emptyBox, weaponR, rarityColor);
 
-                int iconIndex = GetWeaponIconIndex(weaponList[i]);
+                int iconIndex = GetWeaponIconIndex(weapon);
                 if (iconIndex != -1)
-                    _spriteBatch.Draw(weaponIcons[iconIndex], new Rectangle(x + 25, y + 15, 150, 105), Color.White);
-                _spriteBatch.DrawString(stagesFont, GetWeaponName(weaponList[i]), new Vector2(x + 10, y + 130), Color.White);
+                    _spriteBatch.Draw(weaponIcons[iconIndex], new Rectangle(x + 30, y + 5, 140, 85), Color.White);
 
-                if (selectedWeapon == weaponList[i])
-                    _spriteBatch.DrawString(stagesFont, "EQUIPPED", new Vector2(x + 10, y + 155), Color.Green);
+                _spriteBatch.DrawString(stagesFont, GetWeaponName(weapon), new Vector2(x + 10, y + 90), Color.White);
+                _spriteBatch.DrawString(stagesFont, rarity.ToUpper(), new Vector2(x + 10, y + 113), rarityColor);
+                _spriteBatch.DrawString(stagesFont, "DMG: " + GetWeaponDamage(weapon), new Vector2(x + 10, y + 136), Color.IndianRed);
+
+                if (selectedWeapon == weapon)
+                    _spriteBatch.DrawString(stagesFont, "EQUIPPED", new Vector2(x + 10, y + 159), Color.LimeGreen);
             }
+            _spriteBatch.DrawString(stagesFont, "A - Equip/Unequip     B - Back", new Vector2(700, 820), Color.White);
+        }
+        int GetWeaponDamage(string weapon)
+        {
+            switch (weapon)
+            {
+                case "slaughterDemon": return 25;
+                case "handSword": return 30;
+                case "basicKatana": return 35;
+                case "cursedSpear": return 40;
+                case "ratioKnife": return 65;
+                case "cursedSword": return 70;
+                case "mallet": return 65;
+                case "dragonBone": return 95;
+                case "splitSoul": return 100;
+                case "festeringLife": return 105;
+                case "playfulCloud": return 125;
+                case "invertedSpear": return 140;
 
-            _spriteBatch.DrawString(stagesFont, "A - Equip/Unequip     B - Back", new Vector2(700, 850), Color.White);
+                default: return 0;
+            }
         }
         int GetSkillIconIndex(string skill)
         {
@@ -2773,36 +2813,76 @@ namespace JJK_Undertale_Final
                 default: return "Unknown Skill";
             }
         }
-        void DrawSkillMenu()
+        void DrawSkillMenu() 
         {
             _spriteBatch.Draw(emptyBox, new Rectangle(400, 40, 1050, 820), Color.White);
             _spriteBatch.DrawString(titleFont, "SKILL SELECTION", new Vector2(700, 70), Color.White);
-            _spriteBatch.DrawString(stagesFont, "Equipped: " + equippedSkills.Count + "/3", new Vector2(800, 150), Color.White);
+            _spriteBatch.DrawString(stagesFont, "Equipped: " + equippedSkills.Count + "/3", new Vector2(800, 130), Color.White);
 
             if (skillList.Count == 0)
             {
                 _spriteBatch.DrawString(titleFont, "You haven't obtained any skills!", new Vector2(600, 400), Color.White);
                 return;
             }
+
             for (int i = 0; i < skillList.Count; i++)
             {
+                string skill = skillList[i];
+                string rarity = GetSkillRarity(skill);
+                Color rarityColor = GetRarityColor(rarity);
+
                 int x = 500 + (i % 4 * 230);
-                int y = 200 + (i / 4 * 175);
-                Rectangle skillR = new Rectangle(x, y, 200, 155);
+                int y = 170 + (i / 4 * 130);
+                Rectangle skillR = new Rectangle(x, y, 200, 125);
+
                 if (i == skillMenuIndex)
                     _spriteBatch.Draw(emptyBox, skillR, Color.Yellow);
                 else
-                    _spriteBatch.Draw(emptyBox, skillR, Color.White);
+                    _spriteBatch.Draw(emptyBox, skillR, rarityColor);
 
-                int iconIndex = GetSkillIconIndex(skillList[i]);
-
+                int iconIndex = GetSkillIconIndex(skill);
                 if (iconIndex != -1)
-                    _spriteBatch.Draw(skillIcons[iconIndex], new Rectangle(x + 35, y + 5, 130, 95), Color.White);
-                _spriteBatch.DrawString(stagesFont, GetSkillName(skillList[i]), new Vector2(x + 10, y + 105), Color.White);
-                if (equippedSkills.Contains(skillList[i]))
-                    _spriteBatch.DrawString(stagesFont, "EQUIPPED", new Vector2(x + 10, y + 130), Color.Green);
+                    _spriteBatch.Draw(skillIcons[iconIndex], new Rectangle(x + 140, y + 35, 50, 50), Color.White);
+
+                _spriteBatch.DrawString(stagesFont, GetSkillName(skill), new Vector2(x + 8, y + 5), Color.White);
+                _spriteBatch.DrawString(stagesFont, rarity.ToUpper(), new Vector2(x + 8, y + 28), rarityColor);
+                _spriteBatch.DrawString(stagesFont, GetSkillStat(skill), new Vector2(x + 8, y + 50), GetSkillDamage(skill) > 0 ? Color.IndianRed : Color.LightGreen);
+
+                int cost = playerAttack.GetCursedEnergyCost(skill);
+                _spriteBatch.DrawString(stagesFont, cost == int.MaxValue ? "Unavailable" : "CE: " + cost, new Vector2(x + 8, y + 72), Color.Cyan);
+
+                if (equippedSkills.Contains(skill))
+                {
+                    _spriteBatch.DrawString(stagesFont, "EQUIPPED", new Vector2(x + 8, y + 94), Color.LimeGreen);
+                }
             }
-            _spriteBatch.DrawString(stagesFont, "A - Equip/Unequip     B - Back", new Vector2(700, 850), Color.White);
+            _spriteBatch.DrawString(stagesFont, "B - Equip/Unequip     A - Back", new Vector2(700, 840), Color.White);
+        }
+        int GetSkillDamage(string skill)
+        {
+            switch (skill)
+            {
+                case "explodingFlesh": return 35;
+                case "strawDoll": return 30;
+                case "miracle": return 0;
+                case "ice": return 70;
+                case "blood": return 75;
+                case "projection": return 0;
+                case "ratio": return 80;
+                case "RCT": return 0;
+                case "curseControl": return 100;
+                case "bugArmour": return 0;
+                case "graniteBlast": return 105;
+                case "dismantle": return 150;
+                case "cleave": return 160;
+                case "beastAmber": return 155;
+                case "blue": return 140;
+                case "red": return 180;
+                case "fuga": return 450;
+                case "purple": return 500;
+
+                default: return 0;
+            }
         }
         private void DrawBattleSkillSelector()
         {
@@ -2825,7 +2905,7 @@ namespace JJK_Undertale_Final
                     color = Color.Yellow;
 
                 string prefix = i == battleSkillIndex ? "> " : "  ";
-                string costText = available ? " [" + cost + " CE]" : " [Unavailable]";
+                string costText = available ? " [" + GetSkillStat(skill) + " | " + cost + " CE]" : " [Unavailable]";
                 _spriteBatch.DrawString(stagesFont, prefix + GetSkillName(skill) + costText, new Vector2(450, 465 + i * 43), color);
             }
             _spriteBatch.DrawString(stagesFont, "B: Use   A: Cancel", new Vector2(780, 590), Color.White);
@@ -2889,6 +2969,54 @@ namespace JJK_Undertale_Final
                 System.Diagnostics.Debug.WriteLine("Missing skill animation: " + name);
             }
         }
+        string GetWeaponRarity(string weapon)
+        {
+            int index = GetWeaponIconIndex(weapon);
+
+            if (index < 0) return "Unknown";
+            if (index <= 3) return "Common";
+            if (index <= 6) return "Rare";
+            if (index <= 9) return "Epic";
+
+            return "Legendary";
+        }
+        string GetSkillRarity(string skill)
+        {
+            int index = GetSkillIconIndex(skill);
+
+            if (index < 0) return "Unknown";
+            if (index <= 2) return "Common";
+            if (index <= 6) return "Rare";
+            if (index <= 10) return "Epic";
+            if (index <= 15) return "Legendary";
+
+            return "Mythic";
+        }
+        Color GetRarityColor(string rarity)
+        {
+            switch (rarity)
+            {
+                case "Common": return Color.White;
+                case "Rare": return Color.CornflowerBlue;
+                case "Epic": return Color.MediumPurple;
+                case "Legendary": return Color.Gold;
+                case "Mythic": return Color.Red;
+
+                default: return Color.Gray;
+            }
+        }
+        string GetSkillStat(string skill)
+        {
+            switch (skill)
+            {
+                case "miracle": return "Survive 1 HP";
+                case "projection": return "Speed +50%";
+                case "RCT": return "Heal: 100 HP";
+                case "bugArmour": return "Defence Boost";
+
+                default: return "DMG: " + GetSkillDamage(skill);
+            }
+        }
         private void EndTurn()
         {
             if (speedBoostTurns > 0)
@@ -2950,6 +3078,23 @@ namespace JJK_Undertale_Final
             }
             if (miracleTurns > 0)
                 _spriteBatch.DrawString(stagesFont, "Miracle: " + miracleTurns + " turns", new Vector2(50, y), Color.Violet);
+        }
+        private void StartScreenShake(float duration, float intensity)
+        {
+            shakeTimer = duration;
+            shakeDuration = duration;
+            shakeIntensity = intensity;
+        }
+        private void UpdateScreenShake(GameTime gameTime)
+        {
+            if (shakeTimer > 0f)
+            {
+                shakeTimer -= (float)gameTime.ElapsedGameTime.TotalSeconds;
+                float strength = shakeIntensity * Math.Max(0f, shakeTimer / shakeDuration);
+                shakeOffset = new Vector2(((float)shakeRandom.NextDouble() * 2f - 1f) * strength, ((float)shakeRandom.NextDouble() * 2f - 1f) * strength);
+            }
+            else
+                shakeOffset = Vector2.Zero;
         }
     }
 }
