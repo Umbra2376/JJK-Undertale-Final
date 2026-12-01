@@ -44,7 +44,7 @@ namespace JJK_Undertale_Final
         List<Texture2D> particles;
         enum Screen
         {
-            Title, Opening, Menu, Battle, Select, BattleRewards, Win, Lose, Quit
+            Title, Opening, Menu, Battle, Select, BattleRewards, Win, Lose, Quit, Skip
         }
         Screen screen = Screen.Title;
         Screen previousScreen = Screen.Title;
