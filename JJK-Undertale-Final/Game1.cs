@@ -33,6 +33,8 @@ namespace JJK_Undertale_Final
         SoundEffectInstance hitInstance;
         bool punchSelectingB = true, weaponSelectingB, skillSelectingB, skillSelecting, stageSelecting = true, weaponSelecting, showSkillMenu, showWeaponMenu, showStagesMenu;
         bool stage1Selecting, stage2Selecting, stage3Selecting, stage4Selecting, stage5Selecting, stage6Selecting, stage7Selecting, stage8Selecting, stage9Selecting, stage10Selecting;
+        int skipStageIndex = 0;
+        bool skipBattleActive = false;
         bool stage2Unlock, stage3Unlock, stage4Unlock, stage5Unlock, stage6Unlock, stage7Unlock, stage8Unlock, stage9Unlock, stage10Unlock;
         Rectangle window, dodgeBoxR, soulSpriteR, charHR, charHBarR, charCEBarR, enemyHBarR, healthBox, battleMenu, skillBox, weaponBox;
         Rectangle stagesMenuR, skillsMenuR, weaponsMenuR;
@@ -342,6 +344,25 @@ namespace JJK_Undertale_Final
                     Exit();
                 else if (gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released)
                     screen = previousScreen;
+                return;
+            }
+            if (screen != Screen.Skip && gamePadCurrent.Buttons.LeftShoulder == ButtonState.Pressed && gamePadOld.Buttons.LeftShoulder == ButtonState.Released)
+            {
+                previousScreen = screen;
+                skipStageIndex = 0;
+                screen = Screen.Skip;
+                return;
+            }
+            if (screen == Screen.Skip)
+            {
+                if ((gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released) || (gamePadCurrent.Buttons.LeftShoulder == ButtonState.Pressed && gamePadOld.Buttons.LeftShoulder == ButtonState.Released))
+                {
+                    screen = previousScreen;
+                    return;
+                }
+                MoveSkipSelection();
+                if (gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released && skipStageIndex < 6)
+                    StartSkipBattle(skipStageIndex);
                 return;
             }
             if (screen == Screen.Title)
@@ -776,7 +797,135 @@ namespace JJK_Undertale_Final
                     if (MediaPlayer.State != MediaState.Playing)
                     {
                         MediaPlayer.IsRepeating = true;
-                        MediaPlayer.Play(battleSongs[4]);
+                        MediaPlayer.Play(battleSongs[5]);
+                    }
+                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
+                    movement.Y *= -1;
+
+                    if (movement.LengthSquared() > 1f)
+                        movement.Normalize();
+
+                    soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
+                    soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
+
+                    soulSpriteR.X = Math.Clamp(soulSpriteR.X, dodgeBoxR.Left, dodgeBoxR.Right - 20);
+                    soulSpriteR.Y = Math.Clamp(soulSpriteR.Y, dodgeBoxR.Top, dodgeBoxR.Bottom - 20);
+
+                    dodgeTime -= dt;
+                    if (charHealth <= 0)
+                    {
+                        screen = Screen.Lose;
+                    }
+                    else if (dodgeTime <= 0f)
+                    {
+                        EndTurn();
+                        dodgePhase = false;
+                        screen = Screen.Select;
+                        titleTime = 0f;
+                    }
+                }
+                else if (battle == Battle.b7 && dodgePhase)
+                {
+                    if (MediaPlayer.State != MediaState.Playing)
+                    {
+                        MediaPlayer.IsRepeating = true;
+                        MediaPlayer.Play(battleSongs[6]);
+                    }
+                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
+                    movement.Y *= -1;
+
+                    if (movement.LengthSquared() > 1f)
+                        movement.Normalize();
+
+                    soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
+                    soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
+
+                    soulSpriteR.X = Math.Clamp(soulSpriteR.X, dodgeBoxR.Left, dodgeBoxR.Right - 20);
+                    soulSpriteR.Y = Math.Clamp(soulSpriteR.Y, dodgeBoxR.Top, dodgeBoxR.Bottom - 20);
+
+                    dodgeTime -= dt;
+                    if (charHealth <= 0)
+                    {
+                        screen = Screen.Lose;
+                    }
+                    else if (dodgeTime <= 0f)
+                    {
+                        EndTurn();
+                        dodgePhase = false;
+                        screen = Screen.Select;
+                        titleTime = 0f;
+                    }
+                }
+                else if (battle == Battle.b8 && dodgePhase)
+                {
+                    if (MediaPlayer.State != MediaState.Playing)
+                    {
+                        MediaPlayer.IsRepeating = true;
+                        MediaPlayer.Play(battleSongs[7]);
+                    }
+                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
+                    movement.Y *= -1;
+
+                    if (movement.LengthSquared() > 1f)
+                        movement.Normalize();
+
+                    soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
+                    soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
+
+                    soulSpriteR.X = Math.Clamp(soulSpriteR.X, dodgeBoxR.Left, dodgeBoxR.Right - 20);
+                    soulSpriteR.Y = Math.Clamp(soulSpriteR.Y, dodgeBoxR.Top, dodgeBoxR.Bottom - 20);
+
+                    dodgeTime -= dt;
+                    if (charHealth <= 0)
+                    {
+                        screen = Screen.Lose;
+                    }
+                    else if (dodgeTime <= 0f)
+                    {
+                        EndTurn();
+                        dodgePhase = false;
+                        screen = Screen.Select;
+                        titleTime = 0f;
+                    }
+                }
+                else if (battle == Battle.b9 && dodgePhase)
+                {
+                    if (MediaPlayer.State != MediaState.Playing)
+                    {
+                        MediaPlayer.IsRepeating = true;
+                        MediaPlayer.Play(battleSongs[8]);
+                    }
+                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
+                    movement.Y *= -1;
+
+                    if (movement.LengthSquared() > 1f)
+                        movement.Normalize();
+
+                    soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
+                    soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
+
+                    soulSpriteR.X = Math.Clamp(soulSpriteR.X, dodgeBoxR.Left, dodgeBoxR.Right - 20);
+                    soulSpriteR.Y = Math.Clamp(soulSpriteR.Y, dodgeBoxR.Top, dodgeBoxR.Bottom - 20);
+
+                    dodgeTime -= dt;
+                    if (charHealth <= 0)
+                    {
+                        screen = Screen.Lose;
+                    }
+                    else if (dodgeTime <= 0f)
+                    {
+                        EndTurn();
+                        dodgePhase = false;
+                        screen = Screen.Select;
+                        titleTime = 0f;
+                    }
+                }
+                else if (battle == Battle.b10 && dodgePhase)
+                {
+                    if (MediaPlayer.State != MediaState.Playing)
+                    {
+                        MediaPlayer.IsRepeating = true;
+                        MediaPlayer.Play(battleSongs[9]);
                     }
                     Vector2 movement = gamePadCurrent.ThumbSticks.Left;
                     movement.Y *= -1;
@@ -808,54 +957,8 @@ namespace JJK_Undertale_Final
             {
                 if (gamePadCurrent.Buttons.BigButton == ButtonState.Pressed && gamePadOld.Buttons.BigButton == ButtonState.Released)
                 {
+                    ResetGameProgress();
                     screen = Screen.Title;
-                    MediaPlayer.Stop();
-                    particleEngine.Enabled = false;
-                    charHealthMax = 50;
-                    charCEMax = 100;
-                    enemyHealthMax = 100;
-                    charHealth = charHealthMax;
-                    charCE = charCEMax;
-                    enemyHealth = enemyHealthMax;
-
-                    skillList.Clear();
-                    weaponList.Clear();
-
-                    equippedSkills.Clear();
-                    selectedWeapon = "";
-
-                    skillMenuIndex = 0;
-                    weaponMenuIndex = 0;
-                    battleSkillIndex = 0;
-                    choosingBattleSkill = false;
-
-                    stage2Unlock = false;
-                    stage3Unlock = false;
-                    stage4Unlock = false;
-                    stage5Unlock = false;
-                    stage6Unlock = false;
-                    stage7Unlock = false;
-                    stage8Unlock = false;
-                    stage9Unlock = false;
-                    stage10Unlock = false;
-
-                    ResetBattleEffects();
-                    playerAttack.Reset();
-
-                    b1Projectiles.Clear();
-                    b2Projectiles.Clear();
-                    b3Projectiles.Clear();
-                    b4Projectiles.Clear();
-                    ResetB5Attacks();
-
-                    piercingBloodTimer = 0f;
-                    piercingBloodInterval = 1.1f;
-
-                    supernovaTimer = 0f;
-                    supernovaInterval = 0.28f;
-
-                    rewardsGenerated = false;
-                    rewardsAccepted = false;
                 }
             }
             else if (screen == Screen.Select)
@@ -982,6 +1085,12 @@ namespace JJK_Undertale_Final
                     }
                     if (enemyHealth <= 0)
                     {
+                        if (skipBattleActive)
+                        {
+                            ResetGameProgress();
+                            screen = Screen.Title;
+                            return;
+                        }
                         if (battle == Battle.b1 && !stage2Unlock)
                         {
                             stage2Unlock = true;
@@ -1080,6 +1189,12 @@ namespace JJK_Undertale_Final
             }
             else if (screen == Screen.BattleRewards)
             {
+                if (skipBattleActive)
+                {
+                    ResetGameProgress();
+                    screen = Screen.Title;
+                    return;
+                }
                 if (MediaPlayer.State != MediaState.Playing)
                 {
                     MediaPlayer.IsRepeating = true;
@@ -1231,6 +1346,101 @@ namespace JJK_Undertale_Final
                         ResetBattleEffects();
                         MediaPlayer.Stop();
                     }
+                    if (stage6Selecting && stage6Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    {
+                        showStagesMenu = false;
+                        stage5Selecting = false;
+                        stageSelecting = true;
+                        screen = Screen.Battle;
+                        battle = Battle.b6;
+                        dodgePhase = true;
+                        dodgeTime = 15f;
+                        invincibilityTime = 0f;
+
+                        enemyHealthMax = 600;
+                        enemyHealth = enemyHealthMax;
+                        charHealth = charHealthMax;
+                        playerAttack.Reset();
+                        choosingBattleSkill = false;
+                        ResetBattleEffects();
+                        MediaPlayer.Stop();
+                    }
+                    if (stage7Selecting && stage7Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    {
+                        showStagesMenu = false;
+                        stage7Selecting = false;
+                        stageSelecting = true;
+                        screen = Screen.Battle;
+                        battle = Battle.b7;
+                        dodgePhase = true;
+                        dodgeTime = 15f;
+                        invincibilityTime = 0f;
+
+                        enemyHealthMax = 700;
+                        enemyHealth = enemyHealthMax;
+                        charHealth = charHealthMax;
+                        playerAttack.Reset();
+                        choosingBattleSkill = false;
+                        ResetBattleEffects();
+                        MediaPlayer.Stop();
+                    }
+                    if (stage8Selecting && stage8Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    {
+                        showStagesMenu = false;
+                        stage8Selecting = false;
+                        stageSelecting = true;
+                        screen = Screen.Battle;
+                        battle = Battle.b8;
+                        dodgePhase = true;
+                        dodgeTime = 15f;
+                        invincibilityTime = 0f;
+
+                        enemyHealthMax = 800;
+                        enemyHealth = enemyHealthMax;
+                        charHealth = charHealthMax;
+                        playerAttack.Reset();
+                        choosingBattleSkill = false;
+                        ResetBattleEffects();
+                        MediaPlayer.Stop();
+                    }
+                    if (stage9Selecting && stage9Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    {
+                        showStagesMenu = false;
+                        stage9Selecting = false;
+                        stageSelecting = true;
+                        screen = Screen.Battle;
+                        battle = Battle.b9;
+                        dodgePhase = true;
+                        dodgeTime = 15f;
+                        invincibilityTime = 0f;
+
+                        enemyHealthMax = 900;
+                        enemyHealth = enemyHealthMax;
+                        charHealth = charHealthMax;
+                        playerAttack.Reset();
+                        choosingBattleSkill = false;
+                        ResetBattleEffects();
+                        MediaPlayer.Stop();
+                    }
+                    if (stage10Selecting && stage10Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    {
+                        showStagesMenu = false;
+                        stage10Selecting = false;
+                        stageSelecting = true;
+                        screen = Screen.Battle;
+                        battle = Battle.b10;
+                        dodgePhase = true;
+                        dodgeTime = 15f;
+                        invincibilityTime = 0f;
+
+                        enemyHealthMax = 1000;
+                        enemyHealth = enemyHealthMax;
+                        charHealth = charHealthMax;
+                        playerAttack.Reset();
+                        choosingBattleSkill = false;
+                        ResetBattleEffects();
+                        MediaPlayer.Stop();
+                    }
                 }
                 else if (showWeaponMenu)
                 {
@@ -1352,6 +1562,23 @@ namespace JJK_Undertale_Final
             {
                 _spriteBatch.DrawString(titleFont, "You are trying to quit. Are you sure?", new Vector2(350, 100), Color.White);
                 _spriteBatch.DrawString(titleFont, "Press A to quit and B to continue the game", new Vector2(235, 650), Color.White);
+            }
+            else if (screen == Screen.Skip)
+            {
+                string[] names = {"Grade 4 Curse", "Grasshopper Curse", "Brothers Curses", "Choso", "Kurourushi", "Mahito", "Jogo", "Kenjaku", "Mahoraga", "Sukuna"};
+                _spriteBatch.DrawString(titleFont, "BATTLE SKIP", new Vector2(30, 40), Color.White);
+                _spriteBatch.DrawString(stagesFont, "Left stick: Select\nA: Start battle\nB / LB: Back", new Vector2(30, 150), Color.White);
+                _spriteBatch.DrawString(stagesFont, "Temporary loadout:\nCleave\nDismantle\nFuga\nInverted Spear", new Vector2(30, 350), Color.White);
+                _spriteBatch.DrawString(stagesFont, "WARNING:\nStarting a skipped battle resets all game progress.\nNo rewards or stage unlocks.", new Vector2(30, 600), Color.Red);
+
+                for (int i = 0; i < names.Length; i++)
+                {
+                    int x = 700 + (i / 5) * 450;
+                    int y = 15 + (i % 5) * 175;
+
+                    Color tint = i == skipStageIndex ? Color.Yellow : Color.White;
+                    _spriteBatch.Draw(menuOptions[i + 3], new Rectangle(x, y, 300, 120), tint);
+                }
             }
             else if (screen == Screen.Opening)
             {
@@ -1484,6 +1711,94 @@ namespace JJK_Undertale_Final
                 {
                     _spriteBatch.Draw(backgrounds[6], window, Color.White);
                     _spriteBatch.Draw(enemyTextures[5], new Rectangle(550, 100, 400, 300), Color.White);
+                    _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
+                    int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
+                    if (enemyBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
+                    _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
+                    _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
+
+                    if (invincibilityTime <= 0f || (int)(invincibilityTime * 10) % 2 == 0)
+                        _spriteBatch.Draw(soulSpirteT, new Rectangle(soulSpriteR.X, soulSpriteR.Y, 20, 20), Color.White);
+                    _spriteBatch.Draw(emptyBox, healthBox, Color.White);
+                    _spriteBatch.Draw(barTexture, charHBarR, Color.DarkRed);
+                    int playerBarWidth = (int)(charHBarR.Width * ((float)charHealth / charHealthMax));
+                    if (playerBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
+                    _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
+                    _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                }
+                else if (battle == Battle.b7)
+                {
+                    _spriteBatch.Draw(backgrounds[7], window, Color.White);
+                    _spriteBatch.Draw(enemyTextures[6], new Rectangle(550, 100, 400, 300), Color.White);
+                    _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
+                    int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
+                    if (enemyBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
+                    _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
+                    _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
+
+                    if (invincibilityTime <= 0f || (int)(invincibilityTime * 10) % 2 == 0)
+                        _spriteBatch.Draw(soulSpirteT, new Rectangle(soulSpriteR.X, soulSpriteR.Y, 20, 20), Color.White);
+                    _spriteBatch.Draw(emptyBox, healthBox, Color.White);
+                    _spriteBatch.Draw(barTexture, charHBarR, Color.DarkRed);
+                    int playerBarWidth = (int)(charHBarR.Width * ((float)charHealth / charHealthMax));
+                    if (playerBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
+                    _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
+                    _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                }
+                else if (battle == Battle.b8)
+                {
+                    _spriteBatch.Draw(backgrounds[8], window, Color.White);
+                    _spriteBatch.Draw(enemyTextures[7], new Rectangle(550, 100, 400, 300), Color.White);
+                    _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
+                    int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
+                    if (enemyBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
+                    _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
+                    _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
+
+                    if (invincibilityTime <= 0f || (int)(invincibilityTime * 10) % 2 == 0)
+                        _spriteBatch.Draw(soulSpirteT, new Rectangle(soulSpriteR.X, soulSpriteR.Y, 20, 20), Color.White);
+                    _spriteBatch.Draw(emptyBox, healthBox, Color.White);
+                    _spriteBatch.Draw(barTexture, charHBarR, Color.DarkRed);
+                    int playerBarWidth = (int)(charHBarR.Width * ((float)charHealth / charHealthMax));
+                    if (playerBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
+                    _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
+                    _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                }
+                else if (battle == Battle.b9)
+                {
+                    _spriteBatch.Draw(backgrounds[9], window, Color.White);
+                    _spriteBatch.Draw(enemyTextures[8], new Rectangle(550, 100, 400, 300), Color.White);
+                    _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
+                    int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
+                    if (enemyBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
+                    _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
+                    _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
+
+                    if (invincibilityTime <= 0f || (int)(invincibilityTime * 10) % 2 == 0)
+                        _spriteBatch.Draw(soulSpirteT, new Rectangle(soulSpriteR.X, soulSpriteR.Y, 20, 20), Color.White);
+                    _spriteBatch.Draw(emptyBox, healthBox, Color.White);
+                    _spriteBatch.Draw(barTexture, charHBarR, Color.DarkRed);
+                    int playerBarWidth = (int)(charHBarR.Width * ((float)charHealth / charHealthMax));
+                    if (playerBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
+                    _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
+                    _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                }
+                else if (battle == Battle.b10)
+                {
+                    _spriteBatch.Draw(backgrounds[10], window, Color.White);
+                    _spriteBatch.Draw(enemyTextures[9], new Rectangle(550, 100, 400, 300), Color.White);
                     _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
                     int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
                     if (enemyBarWidth > 0)
@@ -1664,6 +1979,130 @@ namespace JJK_Undertale_Final
                 {
                     _spriteBatch.Draw(backgrounds[6], window, Color.White);
                     _spriteBatch.Draw(enemyTextures[5], new Rectangle(550, 100, 400, 300), Color.White);
+                    _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
+                    int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
+
+                    if (enemyBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
+                    _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
+                    _spriteBatch.DrawString(titleFont, "Enemy HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(emptyBox, battleMenu, Color.White);
+                    _spriteBatch.Draw(barTexture, charHBarR, Color.DarkRed);
+                    int playerBarWidth = (int)(charHBarR.Width * ((float)charHealth / charHealthMax));
+                    if (playerBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
+                    _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
+                    _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    if (punchSelectingB)
+                        _spriteBatch.Draw(punchSelection, punchOptionR, Color.Yellow);
+                    else
+                        _spriteBatch.Draw(punchSelection, punchOptionR, Color.White);
+                    _spriteBatch.Draw(weaponSelection, weaponOptionR, weaponSelectingB ? Color.Yellow : Color.White);
+                    _spriteBatch.Draw(skillSelection, skillOptionR, skillSelectingB ? Color.Yellow : Color.White);
+                    if (equippedSkills.Count == 0)
+                        _spriteBatch.Draw(menuOptions[13], skillOptionR, Color.White * 0.3f);
+                    if (selectedWeapon == "")
+                        _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
+                    playerAttack.Draw(_spriteBatch);
+                    DrawBattleSkillSelector();
+                }
+                else if (battle == Battle.b7)
+                {
+                    _spriteBatch.Draw(backgrounds[7], window, Color.White);
+                    _spriteBatch.Draw(enemyTextures[6], new Rectangle(550, 100, 400, 300), Color.White);
+                    _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
+                    int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
+
+                    if (enemyBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
+                    _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
+                    _spriteBatch.DrawString(titleFont, "Enemy HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(emptyBox, battleMenu, Color.White);
+                    _spriteBatch.Draw(barTexture, charHBarR, Color.DarkRed);
+                    int playerBarWidth = (int)(charHBarR.Width * ((float)charHealth / charHealthMax));
+                    if (playerBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
+                    _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
+                    _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    if (punchSelectingB)
+                        _spriteBatch.Draw(punchSelection, punchOptionR, Color.Yellow);
+                    else
+                        _spriteBatch.Draw(punchSelection, punchOptionR, Color.White);
+                    _spriteBatch.Draw(weaponSelection, weaponOptionR, weaponSelectingB ? Color.Yellow : Color.White);
+                    _spriteBatch.Draw(skillSelection, skillOptionR, skillSelectingB ? Color.Yellow : Color.White);
+                    if (equippedSkills.Count == 0)
+                        _spriteBatch.Draw(menuOptions[13], skillOptionR, Color.White * 0.3f);
+                    if (selectedWeapon == "")
+                        _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
+                    playerAttack.Draw(_spriteBatch);
+                    DrawBattleSkillSelector();
+                }
+                else if (battle == Battle.b8)
+                {
+                    _spriteBatch.Draw(backgrounds[8], window, Color.White);
+                    _spriteBatch.Draw(enemyTextures[7], new Rectangle(550, 100, 400, 300), Color.White);
+                    _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
+                    int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
+
+                    if (enemyBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
+                    _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
+                    _spriteBatch.DrawString(titleFont, "Enemy HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(emptyBox, battleMenu, Color.White);
+                    _spriteBatch.Draw(barTexture, charHBarR, Color.DarkRed);
+                    int playerBarWidth = (int)(charHBarR.Width * ((float)charHealth / charHealthMax));
+                    if (playerBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
+                    _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
+                    _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    if (punchSelectingB)
+                        _spriteBatch.Draw(punchSelection, punchOptionR, Color.Yellow);
+                    else
+                        _spriteBatch.Draw(punchSelection, punchOptionR, Color.White);
+                    _spriteBatch.Draw(weaponSelection, weaponOptionR, weaponSelectingB ? Color.Yellow : Color.White);
+                    _spriteBatch.Draw(skillSelection, skillOptionR, skillSelectingB ? Color.Yellow : Color.White);
+                    if (equippedSkills.Count == 0)
+                        _spriteBatch.Draw(menuOptions[13], skillOptionR, Color.White * 0.3f);
+                    if (selectedWeapon == "")
+                        _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
+                    playerAttack.Draw(_spriteBatch);
+                    DrawBattleSkillSelector();
+                }
+                else if (battle == Battle.b9)
+                {
+                    _spriteBatch.Draw(backgrounds[9], window, Color.White);
+                    _spriteBatch.Draw(enemyTextures[8], new Rectangle(550, 100, 400, 300), Color.White);
+                    _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
+                    int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
+
+                    if (enemyBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
+                    _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
+                    _spriteBatch.DrawString(titleFont, "Enemy HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(emptyBox, battleMenu, Color.White);
+                    _spriteBatch.Draw(barTexture, charHBarR, Color.DarkRed);
+                    int playerBarWidth = (int)(charHBarR.Width * ((float)charHealth / charHealthMax));
+                    if (playerBarWidth > 0)
+                        _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
+                    _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
+                    _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    if (punchSelectingB)
+                        _spriteBatch.Draw(punchSelection, punchOptionR, Color.Yellow);
+                    else
+                        _spriteBatch.Draw(punchSelection, punchOptionR, Color.White);
+                    _spriteBatch.Draw(weaponSelection, weaponOptionR, weaponSelectingB ? Color.Yellow : Color.White);
+                    _spriteBatch.Draw(skillSelection, skillOptionR, skillSelectingB ? Color.Yellow : Color.White);
+                    if (equippedSkills.Count == 0)
+                        _spriteBatch.Draw(menuOptions[13], skillOptionR, Color.White * 0.3f);
+                    if (selectedWeapon == "")
+                        _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
+                    playerAttack.Draw(_spriteBatch);
+                    DrawBattleSkillSelector();
+                }
+                else if (battle == Battle.b10)
+                {
+                    _spriteBatch.Draw(backgrounds[10], window, Color.White);
+                    _spriteBatch.Draw(enemyTextures[9], new Rectangle(550, 100, 400, 300), Color.White);
                     _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
                     int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
 
@@ -2660,6 +3099,158 @@ namespace JJK_Undertale_Final
                 stage6Selecting = false;
                 stage5Selecting = true;
             }
+        }
+        void MoveSkipSelection()
+        {
+            Vector2 stick = gamePadCurrent.ThumbSticks.Left;
+            Vector2 old = gamePadOld.ThumbSticks.Left;
+            int row = skipStageIndex % 5;
+            int column = skipStageIndex / 5;
+
+            if (stick.X > 0.5f && old.X <= 0.5f)
+                column = 1;
+            else if (stick.X < -0.5f && old.X >= -0.5f)
+                column = 0;
+            else if (stick.Y < -0.5f && old.Y >= -0.5f)
+                row = Math.Min(4, row + 1);
+            else if (stick.Y > 0.5f && old.Y <= 0.5f)
+                row = Math.Max(0, row - 1);
+
+            skipStageIndex = column * 5 + row;
+        }
+        void StartSkipBattle(int index)
+        {
+            if (index < 0)
+                return;
+
+            ResetGameProgress();
+            skipBattleActive = true;
+
+            equippedSkills.Add("cleave");
+            equippedSkills.Add("dismantle");
+            equippedSkills.Add("fuga");
+            selectedWeapon = "invertedSpear";
+
+            charHealthMax = 50 * (index + 1);
+            charCEMax = 300;
+
+            charHealth = charHealthMax;
+            charCE = charCEMax;
+
+            battle = (Battle)index;
+            enemyHealthMax = 100 * (index + 1);
+            enemyHealth = enemyHealthMax;
+
+            dodgePhase = true;
+            dodgeTime = 15f;
+
+            MediaPlayer.Stop();
+            screen = Screen.Battle;
+        }
+        void ResetGameProgress()
+        {
+            skipBattleActive = false;
+
+            battle = Battle.b1;
+
+            charHealthMax = 50;
+            charCEMax = 100;
+            enemyHealthMax = 100;
+
+            charHealth = charHealthMax;
+            charCE = charCEMax;
+            enemyHealth = enemyHealthMax;
+
+            skillList.Clear();
+            weaponList.Clear();
+            equippedSkills.Clear();
+            selectedWeapon = "";
+
+            stage2Unlock = false;
+            stage3Unlock = false;
+            stage4Unlock = false;
+            stage5Unlock = false;
+            stage6Unlock = false;
+            stage7Unlock = false;
+            stage8Unlock = false;
+            stage9Unlock = false;
+            stage10Unlock = false;
+
+            skillMenuIndex = 0;
+            weaponMenuIndex = 0;
+            battleSkillIndex = 0;
+            choosingBattleSkill = false;
+
+            punchSelectingB = true;
+            skillSelectingB = false;
+            weaponSelectingB = false;
+
+            showStagesMenu = false;
+            showSkillMenu = false;
+            showWeaponMenu = false;
+
+            stageSelecting = true;
+            skillSelecting = false;
+            weaponSelecting = false;
+
+            stage1Selecting = stage2Selecting =
+            stage3Selecting = stage4Selecting =
+            stage5Selecting = stage6Selecting =
+            stage7Selecting = stage8Selecting =
+            stage9Selecting = stage10Selecting = false;
+
+            rewardsGenerated = false;
+            rewardsAccepted = false;
+
+            obtainedSkill = 0;
+            obtainedWeapon = 0;
+            skillRarity = 0;
+            weaponRarity = 0;
+
+            b1Projectiles.Clear();
+            b2Projectiles.Clear();
+            b3Projectiles.Clear();
+            b4Projectiles.Clear();
+
+            ResetB5Attacks();
+
+            b2AttackTime = 0f;
+            b2AttackAngle = 0f;
+
+            b3AttackTimer = 0f;
+            b3PoisonDamageTimer = 0f;
+            b3WingKingNext = true;
+
+            piercingBloodTimer = 0f;
+            piercingBloodInterval = 1.1f;
+
+            supernovaTimer = 0f;
+            supernovaInterval = 0.28f;
+
+            dodgePhase = true;
+            dodgeTime = 15f;
+            projectileTime = 0f;
+            invincibilityTime = 0f;
+
+            titleTime = 0f;
+            titleO = 0f;
+            openingText = new Vector2(50, 950);
+
+            soulSpriteR.X = dodgeBoxR.Center.X - soulSpriteR.Width / 2;
+            soulSpriteR.Y = dodgeBoxR.Center.Y - soulSpriteR.Height / 2;
+
+            shakeTimer = 0f;
+            shakeDuration = 0f;
+            shakeIntensity = 0f;
+            shakeOffset = Vector2.Zero;
+
+            particleTime = 0f;
+            particleEngine.Enabled = false;
+
+            playerAttack.Reset();
+            ResetBattleEffects();
+
+            MediaPlayer.Stop();
         }
         int GetWeaponIconIndex(string weapon)
         {
