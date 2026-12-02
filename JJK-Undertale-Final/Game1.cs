@@ -43,6 +43,7 @@ namespace JJK_Undertale_Final
         GamePadState gamePadCurrent, gamePadOld;
         charAttack playerAttack;
         ParticleEngine particleEngine;
+        ParticleEngine mahitoParticleEngine;
         List<Texture2D> particles;
         enum Screen
         {
@@ -77,9 +78,12 @@ namespace JJK_Undertale_Final
         List<b3Projectile> b3Projectiles = new List<b3Projectile>();
         List<b4Projectile> b4Projectiles = new List<b4Projectile>();
         List<b5Projectile> b5Projectiles = new List<b5Projectile>();
+        List<b6Projectile> b6Projectiles = new List<b6Projectile>();
         List<Texture2D> supernovaFrames = new List<Texture2D>();
+        List<Texture2D> mahitoSliceFrames = new List<Texture2D>();
         Texture2D chosoHands, chosoCharge, chosoBeam;
         Texture2D kurourushiRoach, kurourushiSlash, kurourushiEgg;
+        Texture2D mahitoRockyGround, mahitoWarningCircle, mahitoRockParticle;
 
         int battleSkillIndex = 0;
         bool choosingBattleSkill = false;
@@ -101,6 +105,11 @@ namespace JJK_Undertale_Final
         float slashTimer = 0f;
         float slashInterval = 5f;
         float swarmAngle = 0f;
+
+        float b6AttackTimer = 0f;
+        float b6AttackInterval = 2.5f;
+        bool b6SlamNext = true;
+        bool b6Slowed = false;
 
         float b3AttackTimer = 0f;
         float b3AttackInterval = 2.5f;
@@ -298,6 +307,16 @@ namespace JJK_Undertale_Final
             kurourushiRoach = Content.Load<Texture2D>("EnemyMoves/b5AttackProjectile");
             kurourushiSlash = Content.Load<Texture2D>("EnemyMoves/b5Attack1a");
             kurourushiEgg = Content.Load<Texture2D>("EnemyMoves/b5Attack1b");
+            mahitoRockParticle = Content.Load<Texture2D>("EnemyMoves/b6Attack2a");
+            mahitoRockyGround = Content.Load<Texture2D>("EnemyMoves/b6Attack2b");
+            mahitoWarningCircle = Content.Load<Texture2D>("EnemyMoves/b6Attack2c");
+            mahitoParticleEngine = new ParticleEngine(new List<Texture2D> { mahitoRockParticle }, Vector2.Zero, false, false);
+            mahitoSliceFrames.Add(Content.Load<Texture2D>("EnemyMoves/b6Attack1a"));
+            mahitoSliceFrames.Add(Content.Load<Texture2D>("EnemyMoves/b6Attack1b"));
+            mahitoSliceFrames.Add(Content.Load<Texture2D>("EnemyMoves/b6Attack1c"));
+            mahitoSliceFrames.Add(Content.Load<Texture2D>("EnemyMoves/b6Attack1d"));
+            mahitoSliceFrames.Add(Content.Load<Texture2D>("EnemyMoves/b6Attack1e"));
+            mahitoSliceFrames.Add(Content.Load<Texture2D>("EnemyMoves/b6Attack1f"));
 
             for (int i = 1; i < 6; i++)
                 punchAnimation.Add(Content.Load<Texture2D>("charAttacks/punch" + i));
@@ -427,6 +446,7 @@ namespace JJK_Undertale_Final
 
                 float battleTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
                 particleEngine.Update();
+                mahitoParticleEngine.Update();
                 titleTime += (float)gameTime.ElapsedGameTime.TotalSeconds;
 
                 titleO = 0f;
@@ -799,27 +819,93 @@ namespace JJK_Undertale_Final
                         MediaPlayer.IsRepeating = true;
                         MediaPlayer.Play(battleSongs[5]);
                     }
+                    Rectangle soulHitbox = new Rectangle(soulSpriteR.X + 4, soulSpriteR.Y + 1, 12, 18);
+                    b6Slowed = false;
+
+                    foreach (b6Projectile projectile in b6Projectiles)
+                    {
+                        if (projectile.SlowsPlayer(soulHitbox))
+                        {
+                            b6Slowed = true;
+                            break;
+                        }
+                    }
+                    float mahitoMovementSpeed = currentSpeed;
+                    if (b6Slowed)
+                        mahitoMovementSpeed *= 0.5f;
                     Vector2 movement = gamePadCurrent.ThumbSticks.Left;
                     movement.Y *= -1;
 
                     if (movement.LengthSquared() > 1f)
                         movement.Normalize();
 
-                    soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
-                    soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
+                    soulSpriteR.X += (int)(movement.X * mahitoMovementSpeed * dt);
+                    soulSpriteR.Y += (int)(movement.Y * mahitoMovementSpeed * dt);
 
                     soulSpriteR.X = Math.Clamp(soulSpriteR.X, dodgeBoxR.Left, dodgeBoxR.Right - 20);
                     soulSpriteR.Y = Math.Clamp(soulSpriteR.Y, dodgeBoxR.Top, dodgeBoxR.Bottom - 20);
 
+                    b6AttackTimer += dt;
+                    if (b6AttackTimer >= b6AttackInterval)
+                    {
+                        if (b6SlamNext)
+                            SpawnB6Projectiles2();
+                        else
+                            SpawnB6Projectiles1();
+                        b6SlamNext = !b6SlamNext;
+                        b6AttackTimer = 0f;
+                    }
+                    if (invincibilityTime > 0f)
+                        invincibilityTime -= dt;
+                    for (int i = b6Projectiles.Count - 1; i >= 0; i--)
+                    {
+                        b6Projectile projectile = b6Projectiles[i];
+                        projectile.Update(gameTime);
+
+                        if (projectile._isFinished)
+                        {
+                            b6Projectiles.RemoveAt(i);
+                            continue;
+                        }
+                        if (projectile._impactFrame)
+                        {
+                            if (projectile._type == b6Projectile.AttackType.Slam)
+                            {
+                                mahitoParticleEngine.Enabled = true;
+                                mahitoParticleEngine.GravityEnabled = false;
+                                mahitoParticleEngine.EmitterLocation = projectile._position;
+
+                                particleTime = 0f;
+                                StartScreenShake(0.35f, 22f);
+                            }
+                        }
+                        if (projectile.Collides(soulHitbox) && invincibilityTime <= 0f)
+                        {
+                            hitSound.Play();
+                            TakeDamage(projectile.Damage);
+                        }
+                    }
+                    if (mahitoParticleEngine.Enabled)
+                    {
+                        particleTime += dt;
+
+                        if (particleTime >= 0.25f)
+                        {
+                            mahitoParticleEngine.Enabled = false;
+                            mahitoParticleEngine.GravityEnabled = true;
+                        }
+                    }
                     dodgeTime -= dt;
                     if (charHealth <= 0)
                     {
+                        ResetB6Attacks();
                         screen = Screen.Lose;
                     }
                     else if (dodgeTime <= 0f)
                     {
                         EndTurn();
                         dodgePhase = false;
+                        ResetB6Attacks();
                         screen = Screen.Select;
                         titleTime = 0f;
                     }
@@ -1234,6 +1320,16 @@ namespace JJK_Undertale_Final
                     if (gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released)
                     {
                         showStagesMenu = false;
+                        stage1Selecting = false;
+                        stage2Selecting = false;
+                        stage3Selecting = false;
+                        stage4Selecting = false;
+                        stage5Selecting = false;
+                        stage6Selecting = false;
+                        stage7Selecting = false;
+                        stage8Selecting = false;
+                        stage9Selecting = false;
+                        stage10Selecting = false;
                         stageSelecting = true;
                     }
                     MoveStagesSelection();
@@ -1718,9 +1814,18 @@ namespace JJK_Undertale_Final
                     _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
                     _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
                     _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
-
+                    foreach (b6Projectile projectile in b6Projectiles)
+                        projectile.DrawGround(_spriteBatch);
+                    foreach (b6Projectile projectile in b6Projectiles)
+                        projectile.Draw(_spriteBatch);
+                    mahitoParticleEngine.Draw(_spriteBatch);
                     if (invincibilityTime <= 0f || (int)(invincibilityTime * 10) % 2 == 0)
-                        _spriteBatch.Draw(soulSpirteT, new Rectangle(soulSpriteR.X, soulSpriteR.Y, 20, 20), Color.White);
+                        _spriteBatch.Draw( soulSpirteT, new Rectangle(soulSpriteR.X, soulSpriteR.Y, 20, 20), Color.White);
+                    particleEngine.Draw(_spriteBatch);
+                    particleEngine.Draw(_spriteBatch);
+                    mahitoParticleEngine.Draw(_spriteBatch);
+                    if (b6Slowed)
+                        _spriteBatch.DrawString(stagesFont, "SLOWED -50%", new Vector2(dodgeBoxR.Left, dodgeBoxR.Bottom + 10), Color.Orange);
                     _spriteBatch.Draw(emptyBox, healthBox, Color.White);
                     _spriteBatch.Draw(barTexture, charHBarR, Color.DarkRed);
                     int playerBarWidth = (int)(charHBarR.Width * ((float)charHealth / charHealthMax));
@@ -1732,7 +1837,7 @@ namespace JJK_Undertale_Final
                 else if (battle == Battle.b7)
                 {
                     _spriteBatch.Draw(backgrounds[7], window, Color.White);
-                    _spriteBatch.Draw(enemyTextures[6], new Rectangle(550, 100, 400, 300), Color.White);
+                    _spriteBatch.Draw(enemyTextures[6], new Rectangle(600, 100, 300, 300), Color.White);
                     _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
                     int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
                     if (enemyBarWidth > 0)
@@ -1754,7 +1859,7 @@ namespace JJK_Undertale_Final
                 else if (battle == Battle.b8)
                 {
                     _spriteBatch.Draw(backgrounds[8], window, Color.White);
-                    _spriteBatch.Draw(enemyTextures[7], new Rectangle(550, 100, 400, 300), Color.White);
+                    _spriteBatch.Draw(enemyTextures[7], new Rectangle(600, 100, 300, 300), Color.White);
                     _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
                     int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
                     if (enemyBarWidth > 0)
@@ -2009,7 +2114,7 @@ namespace JJK_Undertale_Final
                 else if (battle == Battle.b7)
                 {
                     _spriteBatch.Draw(backgrounds[7], window, Color.White);
-                    _spriteBatch.Draw(enemyTextures[6], new Rectangle(550, 100, 400, 300), Color.White);
+                    _spriteBatch.Draw(enemyTextures[6], new Rectangle(600, 100, 300, 300), Color.White);
                     _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
                     int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
 
@@ -2040,7 +2145,7 @@ namespace JJK_Undertale_Final
                 else if (battle == Battle.b8)
                 {
                     _spriteBatch.Draw(backgrounds[8], window, Color.White);
-                    _spriteBatch.Draw(enemyTextures[7], new Rectangle(550, 100, 400, 300), Color.White);
+                    _spriteBatch.Draw(enemyTextures[7], new Rectangle(600, 100, 300, 300), Color.White);
                     _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
                     int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
 
@@ -2269,6 +2374,7 @@ namespace JJK_Undertale_Final
                 _spriteBatch.DrawString(titleFont, "Select = A", new Vector2(controlsText.X, controlsText.Y + 90), Color.White);
                 _spriteBatch.DrawString(titleFont, "Back = B", new Vector2(controlsText.X, controlsText.Y + 180), Color.White);
                 _spriteBatch.DrawString(titleFont, "Exit or Pause = Z (on the back)", new Vector2(controlsText.X, controlsText.Y + 270), Color.White);
+                _spriteBatch.DrawString(titleFont, "Skip Battles = L (Left Trigger on top of the controller)", new Vector2(controlsText.X, controlsText.Y + 360), Color.White);
                 _spriteBatch.DrawString(titleFont, "Press START to start", startOption, Color.White);
             }
         }
@@ -2423,6 +2529,19 @@ namespace JJK_Undertale_Final
                 b5Projectiles.Add(new b5Projectile(target, angle = MathHelper.PiOver2, kurourushiSlash, kurourushiEgg, kurourushiRoach, barTexture, dodgeBoxR));
             }
         }
+        void SpawnB6Projectiles1()
+        {
+            Vector2 target = new Vector2(dodgeBoxR.Center.X, soulSpriteR.Y + 10);
+            target.Y = MathHelper.Clamp(target.Y, dodgeBoxR.Top + 33, soulSpriteR.Y + 10);
+            b6Projectiles.Add(new b6Projectile(target, mahitoSliceFrames, mahitoWarningCircle, dodgeBoxR));
+        }
+        void SpawnB6Projectiles2()
+        {
+            Vector2 target = new Vector2(soulSpriteR.X + 10, soulSpriteR.Y + 10);
+            target.X = MathHelper.Clamp(target.X, dodgeBoxR.Left + 105, dodgeBoxR.Right - 105);
+            target.Y = MathHelper.Clamp(target.Y, dodgeBoxR.Top + 105, dodgeBoxR.Bottom - 105);
+            b6Projectiles.Add(new b6Projectile(target, mahitoRockyGround, mahitoWarningCircle, dodgeBoxR));
+        }
         void ResetB5Attacks()
         {
             b5Projectiles.Clear();
@@ -2430,6 +2549,17 @@ namespace JJK_Undertale_Final
             swarmTimer = 0f;
             slashTimer = 0f;
             swarmAngle = 0f;
+        }
+        void ResetB6Attacks()
+        {
+            b6Projectiles.Clear();
+            b6AttackTimer = 0f;
+            b6AttackInterval = 2.5f;
+            b6SlamNext = true;
+            b6Slowed = false;
+            particleEngine.Enabled = false;
+            mahitoParticleEngine.Enabled = false;
+            particleTime = 0f;
         }
         void AddSkillandWeapons()
         {
@@ -3211,8 +3341,8 @@ namespace JJK_Undertale_Final
             b2Projectiles.Clear();
             b3Projectiles.Clear();
             b4Projectiles.Clear();
-
             ResetB5Attacks();
+            ResetB6Attacks();
 
             b2AttackTime = 0f;
             b2AttackAngle = 0f;
