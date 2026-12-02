@@ -40,8 +40,7 @@ namespace JJK_Undertale_Final
             CreateSwarm();
         }
 
-        public b5Projectile(Vector2 position, float angle, Texture2D slashTexture,
-            Texture2D eggTexture, Texture2D roachTexture, Texture2D warningTexture, Rectangle dodgeBox)
+        public b5Projectile(Vector2 position, float angle, Texture2D slashTexture, Texture2D eggTexture, Texture2D roachTexture, Texture2D warningTexture, Rectangle dodgeBox)
         {
             _type = AttackType.Slash;
             _position = position;
@@ -71,8 +70,7 @@ namespace JJK_Undertale_Final
                 for (int i = 0; i < 15; i++)
                 {
                     Cockroach roach = new Cockroach();
-                    roach.start = center + direction * distance * side
-                        + sideways * (i % 5 - 2) * 25;
+                    roach.start = center + direction * distance * side + sideways * (i % 5 - 2) * 25;
                     roach.position = roach.start;
                     roach.delay = (i / 5) * 0.12f + (i % 5) * 0.025f;
                     roach.incoming = true;
