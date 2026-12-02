@@ -2,362 +2,247 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
-using System.Reflection;
-using System.Text;
 
 namespace JJK_Undertale_Final
 {
     public class b5Projectile
     {
-        public enum AttackType
-        {
-            Swarm, Slash
-        }
+        public enum AttackType { Swarm, Slash }
         public AttackType _type;
         public Vector2 _position;
         public bool _isFinished;
+        public int Damage = 12;
 
-        private Texture2D _roachTexture;
-        private Texture2D _slashTexture;
-        private Texture2D _eggTexture;
-        private Texture2D _warningTexture;
+        Texture2D roachTexture, slashTexture, eggTexture, warningTexture;
+        Rectangle dodgeBox;
+        float timer = 0f;
+        float rotation;
+        bool released = false;
+        Vector2 slashStart, slashEnd;
+        float slashLength;
+        List<Vector2> eggs = new List<Vector2>();
+        List<Cockroach> roaches = new List<Cockroach>();
 
-        private Rectangle _dodgeBox;
-        private float _timer = 0f;
-        private float _rotation;
-
-        private float _swarmTravelTime = 2.2f;
-        private float _swarmBurstTime = 2.6f;
-        private float _swarmBurstSpeed = 220f;
-        private bool _swarmBurst = false;
-        private float _slashChargeTime = 0.5f;
-        private float _slashAttackTime = 0.15f;
-        private float _slashThickness = 30f;
-        private float _eggHatchTime = 0.8f;
-        private float _eggProjectileSpeed = 200f;
-
-        private Vector2 _slashStart;
-        private Vector2 _slashEnd;
-        private Vector2 _slashDirection;
-        private float _slashLength;
-        private bool _eggsHatched = false;
-        private List<Vector2> _eggs = new List<Vector2>();
-        private List<Cockroach> _cockroaches = new List<Cockroach>();
-
-        private int _damage = 12;
-
-        public int Damage
+        class Cockroach
         {
-            get { return _damage; }
+            public Vector2 position, start, direction;
+            public float angle, delay, speed;
+            public bool incoming;
         }
 
-        private class Cockroach
-        {
-            public Vector2 Position;
-            public Vector2 Start;
-            public Vector2 Control;
-            public Vector2 Target;
-            public Vector2 Direction;
-
-            public float Rotation;
-            public float Delay;
-            public float Speed;
-
-            public bool Curved;
-            public bool Active;
-            public bool Finished;
-        }
         public b5Projectile(Vector2 position, float angle, Texture2D roachTexture, Rectangle dodgeBox)
         {
             _type = AttackType.Swarm;
             _position = position;
-            _rotation = angle;
-            _roachTexture = roachTexture;
-            _dodgeBox = dodgeBox;
+            rotation = angle;
+            this.roachTexture = roachTexture;
+            this.dodgeBox = dodgeBox;
             CreateSwarm();
         }
-        public b5Projectile(Vector2 position, float angle, Texture2D slashTexture, Texture2D roachTexture, Texture2D eggTexture, Texture2D warningTexture, Rectangle dodgeBox)
+
+        public b5Projectile(Vector2 position, float angle, Texture2D slashTexture,
+            Texture2D eggTexture, Texture2D roachTexture, Texture2D warningTexture, Rectangle dodgeBox)
         {
             _type = AttackType.Slash;
             _position = position;
-            _rotation = angle;
-            _slashTexture = slashTexture;
-            _eggTexture = eggTexture;
-            _roachTexture = roachTexture;
-            _warningTexture = warningTexture;
-            _dodgeBox = dodgeBox;
-            _slashDirection = new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle));
-            CalculateSlash();
+            rotation = angle;
+            this.slashTexture = slashTexture;
+            this.eggTexture = eggTexture;
+            this.roachTexture = roachTexture;
+            this.warningTexture = warningTexture;
+            this.dodgeBox = dodgeBox;
+            CreateSlash();
         }
-        private void CreateSwarm()
+
+        Vector2 GetDirection(float angle)
         {
-            Vector2 center = new Vector2(_dodgeBox.Center.X, _dodgeBox.Center.Y);
-            Vector2 direction = new Vector2((float)Math.Cos(_rotation), (float)Math.Sin(_rotation));
-            Vector2 perpendicular = new Vector2(direction.Y, direction.X);
-            float distance = (float)Math.Sqrt(_dodgeBox.Width * _dodgeBox.Width + _dodgeBox.Height * _dodgeBox.Height) / 2f + 60f;
+            return new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle));
+        }
+
+        void CreateSwarm()
+        {
+            Vector2 direction = GetDirection(rotation);
+            Vector2 sideways = GetDirection(rotation + MathHelper.PiOver2);
+            Vector2 center = new Vector2(dodgeBox.Center.X, dodgeBox.Center.Y);
+            float distance = Math.Max(dodgeBox.Width, dodgeBox.Height) + 60;
 
             for (int side = -1; side <= 1; side += 2)
             {
                 for (int i = 0; i < 15; i++)
                 {
-                    int lane = i % 5 - 2;
-                    int row = i / 5;
-                    Vector2 start = center + direction * distance * side + perpendicular * lane * 25f;
-                    Vector2 control = center + direction * (120f + lane * 20f) * side + perpendicular * (220f + lane * 35f) * side;
-
-                    Cockroach roach = new Cockroach
-                    {
-                        Position = start,
-                        Start = start,
-                        Control = control,
-                        Target = _position,
-                        Delay = row * 0.12f + (i % 5) * 0.025f,
-                        Curved = true,
-                        Active = false,
-                        Finished = false
-                    };
-                    _cockroaches.Add(roach);
+                    Cockroach roach = new Cockroach();
+                    roach.start = center + direction * distance * side
+                        + sideways * (i % 5 - 2) * 25;
+                    roach.position = roach.start;
+                    roach.delay = (i / 5) * 0.12f + (i % 5) * 0.025f;
+                    roach.incoming = true;
+                    roaches.Add(roach);
                 }
             }
         }
-        private Vector2 Curve(Vector2 start, Vector2 control, Vector2 end, float t)
+
+        Vector2 FindWall(Vector2 direction)
         {
-            float u = 1f - t;
-            return u * u * start + 2f * u * t * control + t * t * end;
+            float distance = float.MaxValue;
+            if (direction.X > 0.0001f)
+                distance = (dodgeBox.Right - _position.X) / direction.X;
+            else if (direction.X < -0.0001f)
+                distance = (dodgeBox.Left - _position.X) / direction.X;
+
+            if (direction.Y > 0.0001f)
+                distance = Math.Min(distance, (dodgeBox.Bottom - _position.Y) / direction.Y);
+            else if (direction.Y < -0.0001f)
+                distance = Math.Min(distance, (dodgeBox.Top - _position.Y) / direction.Y);
+
+            return _position + direction * distance;
         }
-        private void CalculateSlash()
+
+        void CreateSlash()
         {
-            float minimum = float.NegativeInfinity;
-            float maximum = float.PositiveInfinity;
-
-            if (Math.Abs(_slashDirection.X) > 0.0001f)
-            {
-                float t1 = (_dodgeBox.Left - _position.X) / _slashDirection.X;
-                float t2 = (_dodgeBox.Right - _position.X) / _slashDirection.X;
-
-                minimum = Math.Max(minimum, Math.Min(t1, t2));
-                maximum = Math.Min(maximum, Math.Max(t1, t2));
-            }
-
-            if (Math.Abs(_slashDirection.Y) > 0.0001f)
-            {
-                float t1 = (_dodgeBox.Top - _position.Y) / _slashDirection.Y;
-                float t2 = (_dodgeBox.Bottom - _position.Y) / _slashDirection.Y;
-
-                minimum = Math.Max(minimum, Math.Min(t1, t2));
-                maximum = Math.Min(maximum, Math.Max(t1, t2));
-            }
-
-            _slashStart = _position + _slashDirection * minimum;
-            _slashEnd = _position + _slashDirection * maximum;
-
-            _slashLength = Vector2.Distance(_slashStart, _slashEnd);
+            Vector2 direction = GetDirection(rotation);
+            slashStart = FindWall(-direction);
+            slashEnd = FindWall(direction);
+            slashLength = Vector2.Distance(slashStart, slashEnd);
 
             for (int i = 1; i <= 5; i++)
-            {
-                Vector2 eggPosition = Vector2.Lerp(_slashStart, _slashEnd, i / 6f);
-                _eggs.Add(eggPosition);
-            }
+                eggs.Add(Vector2.Lerp(slashStart, slashEnd, i / 6f));
         }
+
+        void SpawnRoach(Vector2 position, float angle, float speed)
+        {
+            Cockroach roach = new Cockroach();
+            roach.position = position;
+            roach.direction = GetDirection(angle);
+            roach.angle = angle + MathHelper.PiOver2;
+            roach.speed = speed;
+            roach.incoming = false;
+            roaches.Add(roach);
+        }
+
         public void Update(GameTime gameTime)
         {
             if (_isFinished)
                 return;
+
             float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
-            _timer += dt;
+            timer += dt;
 
-            if (_type == AttackType.Swarm)
-                UpdateSwarm();
-            else if (_type == AttackType.Slash)
-                UpdateSlash();
-            UpdateCockroaches(dt);
-
-            if (_type == AttackType.Swarm)
+            if (_type == AttackType.Swarm && timer >= 2.6f && !released)
             {
-                if (_swarmBurst && _cockroaches.Count == 0)
-                    _isFinished = true;
-            }
-            else if (_type == AttackType.Slash)
-            {
-                if (_eggsHatched && _cockroaches.Count == 0)
-                    _isFinished = true;
-            }
-        }
-        private void UpdateSwarm()
-        {
-            if (_timer >= _swarmBurstTime && !_swarmBurst)
-            {
-                _swarmBurst = true;
+                released = true;
+                roaches.Clear();
                 for (int i = 0; i < 12; i++)
-                {
-                    float angle = i * MathHelper.TwoPi / 12f + _rotation;
-                    SpawnStraightCockroach(_position, angle, _swarmBurstSpeed);
-                }
+                    SpawnRoach(_position, rotation + i * MathHelper.TwoPi / 12f, 220f);
             }
-        }
-        private void UpdateSlash()
-        {
-            float hatchTime = _slashChargeTime + _slashAttackTime + _eggHatchTime;
-
-            if (_timer >= hatchTime && !_eggsHatched)
+            else if (_type == AttackType.Slash && timer >= 1.45f && !released)
             {
-                _eggsHatched = true;
-
-                foreach (Vector2 egg in _eggs)
+                released = true;
+                foreach (Vector2 egg in eggs)
                 {
                     for (int i = 0; i < 4; i++)
-                    {
-                        float angle = _rotation + MathHelper.PiOver4 + i * MathHelper.PiOver2;
-                        SpawnStraightCockroach(egg, angle, _eggProjectileSpeed);
-                    }
+                        SpawnRoach(egg, rotation + MathHelper.PiOver4 + i * MathHelper.PiOver2, 200f);
                 }
-                _eggs.Clear();
+                eggs.Clear();
             }
-        }
-        private void SpawnStraightCockroach(Vector2 position, float angle, float speed)
-        {
-            Vector2 direction = new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle));
 
-            Cockroach roach = new Cockroach
+            for (int i = roaches.Count - 1; i >= 0; i--)
             {
-                Position = position,
-                Direction = direction,
-                Rotation = angle + MathHelper.PiOver2,
-                Speed = speed,
-                Curved = false,
-                Active = true,
-                Finished = false
-            };
-            _cockroaches.Add(roach);
-        }
-        private void UpdateCockroaches(float dt)
-        {
-            for (int i = _cockroaches.Count - 1; i >= 0; i--)
-            {
-                Cockroach roach = _cockroaches[i];
-
-                if (roach.Curved)
+                Cockroach roach = roaches[i];
+                if (roach.incoming)
                 {
-                    if (_timer < roach.Delay)
+                    if (timer < roach.delay)
                         continue;
-                    roach.Active = true;
 
-                    float progress = MathHelper.Clamp((_timer - roach.Delay) / _swarmTravelTime, 0f, 1f);
-                    float t = (float)Math.Pow(progress, 1.35f);
-
-                    Vector2 oldPosition = roach.Position;
-
-                    roach.Position = Curve(roach.Start, roach.Control, roach.Target, t);
-                    Vector2 movement = roach.Position - oldPosition;
-
-                    if (movement.LengthSquared() > 0.001f)
-                        roach.Rotation = (float)Math.Atan2(movement.Y, movement.X) + MathHelper.PiOver2;
-                    if (progress >= 1f)
-                    {
-                        roach.Position = roach.Target;
-                        if (_swarmBurst)
-                            roach.Finished = true;
-                    }
+                    float progress = MathHelper.Clamp((timer - roach.delay) / 2.2f, 0f, 1f);
+                    roach.position = Vector2.Lerp(roach.start, _position, progress);
+                    Vector2 direction = _position - roach.start;
+                    roach.angle = (float)Math.Atan2(direction.Y, direction.X) + MathHelper.PiOver2;
                 }
                 else
                 {
-                    roach.Position += roach.Direction * roach.Speed * dt;
-
-                    if (roach.Position.X < _dodgeBox.Left - 40 || roach.Position.X > _dodgeBox.Right + 40 || roach.Position.Y < _dodgeBox.Top - 40 || roach.Position.Y > _dodgeBox.Bottom + 40)
-                        roach.Finished = true;
+                    roach.position += roach.direction * roach.speed * dt;
+                    if (roach.position.X < dodgeBox.Left - 40 || roach.position.X > dodgeBox.Right + 40 ||
+                        roach.position.Y < dodgeBox.Top - 40 || roach.position.Y > dodgeBox.Bottom + 40)
+                        roaches.RemoveAt(i);
                 }
-                if (roach.Finished)
-                    _cockroaches.RemoveAt(i);
             }
+
+            if (released && roaches.Count == 0)
+                _isFinished = true;
         }
+
         public bool Collides(Rectangle soulHitbox)
         {
             if (_isFinished)
                 return false;
-            if (_type == AttackType.Slash)
+
+            if (_type == AttackType.Slash && timer >= 0.5f && timer < 0.65f)
             {
-                if (_timer >= _slashChargeTime && _timer < _slashChargeTime + _slashAttackTime)
+                int steps = Math.Max(1, (int)Math.Ceiling(slashLength / 10f));
+                for (int i = 0; i <= steps; i++)
                 {
-                    if (SlashCollides(soulHitbox))
+                    Vector2 point = Vector2.Lerp(slashStart, slashEnd, i / (float)steps);
+                    Rectangle hitbox = new Rectangle((int)point.X - 15, (int)point.Y - 15, 30, 30);
+                    if (hitbox.Intersects(soulHitbox))
                     {
-                        _damage = 30;
+                        Damage = 30;
                         return true;
                     }
                 }
             }
-            foreach (Cockroach roach in _cockroaches)
+
+            foreach (Cockroach roach in roaches)
             {
-                if (!roach.Active || roach.Finished)
+                if (timer < roach.delay || !dodgeBox.Contains((int)roach.position.X, (int)roach.position.Y))
                     continue;
-                if (!_dodgeBox.Contains((int)roach.Position.X, (int)roach.Position.Y))
-                    continue;
-                Rectangle roachHitbox = new Rectangle((int)roach.Position.X - 7, (int)roach.Position.Y - 9, 14, 18);
-                if (roachHitbox.Intersects(soulHitbox))
+
+                Rectangle hitbox = new Rectangle((int)roach.position.X - 7, (int)roach.position.Y - 9, 14, 18);
+                if (hitbox.Intersects(soulHitbox))
                 {
-                    _damage = 12;
+                    Damage = 12;
                     return true;
                 }
             }
             return false;
         }
-        private bool SlashCollides(Rectangle soulHitbox)
-        {
-            Vector2 soulCenter = new Vector2(soulHitbox.Center.X, soulHitbox.Center.Y);
-            Vector2 difference = soulCenter - _slashStart;
-            float projection = Vector2.Dot(difference, _slashDirection);
-            projection = MathHelper.Clamp(projection, 0f, _slashLength);
-            Vector2 closestPoint = _slashStart + _slashDirection * projection;
-            float distance = Vector2.Distance(soulCenter, closestPoint);
-            float soulRadius = Math.Max(soulHitbox.Width, soulHitbox.Height) / 2f;
 
-            return distance <= _slashThickness / 2f + soulRadius;
-        }
         public void Draw(SpriteBatch spriteBatch)
         {
             if (_isFinished)
                 return;
+
             if (_type == AttackType.Slash)
-                DrawSlash(spriteBatch);
-
-            DrawCockroaches(spriteBatch);
-        }
-        private void DrawCockroaches(SpriteBatch spriteBatch)
-        {
-            foreach (Cockroach roach in _cockroaches)
             {
-                if (!roach.Active || roach.Finished)
+                if (timer < 0.5f)
+                    DrawSlash(spriteBatch, warningTexture, 3f, Color.Red);
+                else if (timer < 0.65f)
+                    DrawSlash(spriteBatch, slashTexture, 30f, Color.White);
+                else if (!released)
+                {
+                    foreach (Vector2 egg in eggs)
+                    {
+                        Rectangle eggR = new Rectangle((int)egg.X - 9, (int)egg.Y - 12, 18, 24);
+                        spriteBatch.Draw(eggTexture, eggR, Color.White);
+                    }
+                }
+            }
+
+            foreach (Cockroach roach in roaches)
+            {
+                if (timer < roach.delay || !dodgeBox.Contains((int)roach.position.X, (int)roach.position.Y))
                     continue;
-                if (!_dodgeBox.Contains((int)roach.Position.X, (int)roach.Position.Y))
-                    continue;
 
-                spriteBatch.Draw(_roachTexture, roach.Position, null, Color.White, roach.Rotation, new Vector2(_roachTexture.Width / 2f, _roachTexture.Height / 2f), new Vector2(24f / _roachTexture.Width, 30f / _roachTexture.Height), SpriteEffects.None, 0f);
+                Rectangle roachR = new Rectangle((int)roach.position.X, (int)roach.position.Y, 24, 30);
+                Vector2 origin = new Vector2(roachTexture.Width / 2f, roachTexture.Height / 2f);
+                spriteBatch.Draw(roachTexture, roachR, null, Color.White, roach.angle, origin, SpriteEffects.None, 0f);
             }
         }
-        private void DrawSlash(SpriteBatch spriteBatch)
+
+        void DrawSlash(SpriteBatch spriteBatch, Texture2D texture, float thickness, Color color)
         {
-            if (_timer < _slashChargeTime)
-            {
-                float progress = _timer / _slashChargeTime;
-                float opacity = MathHelper.Lerp(0.25f, 0.9f, progress);
-
-                spriteBatch.Draw(_warningTexture, _slashStart, null, Color.Red * opacity, _rotation, new Vector2(0f, _warningTexture.Height / 2f), new Vector2(_slashLength / _warningTexture.Width, 3f / _warningTexture.Height), SpriteEffects.None, 0f);
-            }
-            else if (_timer < _slashChargeTime + _slashAttackTime)
-            {
-                float progress = MathHelper.Clamp((_timer - _slashChargeTime) / _slashAttackTime, 0f, 1f);
-                float opacity = MathHelper.Lerp(1f, 0.5f, progress);
-
-                spriteBatch.Draw(_slashTexture, _slashStart, null, Color.White * opacity, _rotation, new Vector2(0f, _slashTexture.Height / 2f), new Vector2(_slashLength / _slashTexture.Width, _slashThickness / _slashTexture.Height), SpriteEffects.None, 0f);
-            }
-            else if (!_eggsHatched)
-            {
-                float progress = MathHelper.Clamp((_timer - _slashChargeTime - _slashAttackTime) / _eggHatchTime, 0f, 1f);
-                float pulse = 1f + (float)Math.Sin(_timer * 25f) * 0.1f * progress;
-
-                foreach (Vector2 egg in _eggs)
-                    spriteBatch.Draw(_eggTexture, egg, null, Color.White, 0f, new Vector2(_eggTexture.Width / 2f, _eggTexture.Height / 2f), new Vector2(18f / _eggTexture.Width * pulse, 24f / _eggTexture.Height * pulse), SpriteEffects.None, 0f);
-            }
+            Vector2 origin = new Vector2(0, texture.Height / 2f);
+            Vector2 scale = new Vector2(slashLength / texture.Width, thickness / texture.Height);
+            spriteBatch.Draw(texture, slashStart, null, color, rotation, origin, scale, SpriteEffects.None, 0f);
         }
     }
 }

@@ -361,7 +361,7 @@ namespace JJK_Undertale_Final
                     return;
                 }
                 MoveSkipSelection();
-                if (gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released && skipStageIndex < 6)
+                if (gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
                     StartSkipBattle(skipStageIndex);
                 return;
             }
