@@ -42,7 +42,6 @@ namespace JJK_Undertale_Final
         Vector2 openingText, controlsText, skipOption, startOption, skillSelectText, weaponSelectText;
         GamePadState gamePadCurrent, gamePadOld;
         KeyboardState keyboardCurrent, keyboardOld;
-        Vector2 movementCurrent, movementOld;
         charAttack playerAttack;
         ParticleEngine particleEngine;
         ParticleEngine mahitoParticleEngine;
@@ -51,7 +50,7 @@ namespace JJK_Undertale_Final
         {
             Title, Opening, Menu, Battle, Select, BattleRewards, Win, Lose, Quit, Skip
         }
-        Screen screen = Screen.Title;
+        Screen screen = Screen.BattleRewards;
         Screen previousScreen = Screen.Title;
         enum Battle
         {
@@ -162,7 +161,7 @@ namespace JJK_Undertale_Final
 
             openingText = new Vector2(50, 950);
             controlsText = new Vector2(50, 200);
-            skipOption = new Vector2(950, 800);
+            skipOption = new Vector2(840, 800);
             startOption = new Vector2(400, 800);
 
             dodgeBoxR = new Rectangle(400, 400, 700, 300);
@@ -233,7 +232,7 @@ namespace JJK_Undertale_Final
             enemyHBarT = Content.Load<Texture2D>("enemyHealth");
 
             backgrounds.Add(Content.Load<Texture2D>("Backgrounds/menuBg"));
-            for (int i = 1; i <= 10; i ++)
+            for (int i = 1; i <= 10; i++)
                 backgrounds.Add(Content.Load<Texture2D>("Backgrounds/battle" + i + "Bg"));
             backgrounds.Add(Content.Load<Texture2D>("Backgrounds/loseBg"));
 
@@ -358,7 +357,7 @@ namespace JJK_Undertale_Final
             keyboardOld = keyboardCurrent;
             keyboardCurrent = Keyboard.GetState();
 
-            if (screen != Screen.Quit && PausePressed())
+            if (screen != Screen.Quit && screen != Screen.Skip && PausePressed())
             {
                 previousScreen = screen;
                 screen = Screen.Quit;
@@ -368,7 +367,7 @@ namespace JJK_Undertale_Final
             {
                 if (SelectPressed())
                     Exit();
-                else if (BackPressed())
+                else if (BackPressed() || PausePressed())
                     screen = previousScreen;
                 return;
             }
@@ -428,7 +427,7 @@ namespace JJK_Undertale_Final
                 if (SelectPressed())
                     titleTime = 22.1f;
 
-                if (titleTime > 22f && SelectPressed())
+                if (titleTime > 22f && StartPressed())
                 {
                     screen = Screen.Battle;
                     battle = Battle.b1;
@@ -1074,7 +1073,7 @@ namespace JJK_Undertale_Final
                         playerAttack.StartPunch();
                         punchSound.Play();
                     }
-                    else if (weaponSelectingB && stickYPressed)
+                    else if (weaponSelectingB && confirmPressed)
                     {
                         if (!string.IsNullOrEmpty(selectedWeapon))
                         {
@@ -1527,14 +1526,14 @@ namespace JJK_Undertale_Final
 
                     if (weaponList.Count > 0)
                     {
-                        if (gamePadCurrent.ThumbSticks.Left.X > 0.5f && gamePadOld.ThumbSticks.Left.X <= 0.5f)
+                        if (RightPressed())
                         {
                             weaponMenuIndex++;
 
                             if (weaponMenuIndex >= weaponList.Count)
                                 weaponMenuIndex = 0;
                         }
-                        else if (gamePadCurrent.ThumbSticks.Left.X < -0.5f && gamePadOld.ThumbSticks.Left.X >= -0.5f)
+                        else if (LeftPressed())
                         {
                             weaponMenuIndex--;
 
@@ -1542,14 +1541,14 @@ namespace JJK_Undertale_Final
                                 weaponMenuIndex = weaponList.Count - 1;
                         }
 
-                        if (gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f)
+                        if (DownPressed())
                         {
                             weaponMenuIndex += 4;
 
                             if (weaponMenuIndex >= weaponList.Count)
                                 weaponMenuIndex = 0;
                         }
-                        else if (gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f)
+                        else if (UpPressed())
                         {
                             weaponMenuIndex -= 4;
 
@@ -1574,28 +1573,28 @@ namespace JJK_Undertale_Final
 
                     if (skillList.Count > 0)
                     {
-                        if (gamePadCurrent.ThumbSticks.Left.X > 0.5f && gamePadOld.ThumbSticks.Left.X <= 0.5f)
+                        if (RightPressed())
                         {
                             skillMenuIndex++;
 
                             if (skillMenuIndex >= skillList.Count)
                                 skillMenuIndex = 0;
                         }
-                        else if (gamePadCurrent.ThumbSticks.Left.X < -0.5f && gamePadOld.ThumbSticks.Left.X >= -0.5f)
+                        else if (LeftPressed())
                         {
                             skillMenuIndex--;
 
                             if (skillMenuIndex < 0)
                                 skillMenuIndex = skillList.Count - 1;
                         }
-                        if (gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f)
+                        if (DownPressed())
                         {
                             skillMenuIndex += 4;
 
                             if (skillMenuIndex >= skillList.Count)
                                 skillMenuIndex = 0;
                         }
-                        else if (gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f)
+                        else if (UpPressed())
                         {
                             skillMenuIndex -= 4;
 
@@ -1631,18 +1630,18 @@ namespace JJK_Undertale_Final
             if (screen == Screen.Title)
             {
                 _spriteBatch.Draw(titleImg, window, Color.White * titleO);
-                _spriteBatch.DrawString(titleFont, "Press START to start", startOption, Color.White);
+                _spriteBatch.DrawString(titleFont, "Press Space / START to start", startOption, Color.White);
             }
             else if (screen == Screen.Quit)
             {
                 _spriteBatch.DrawString(titleFont, "You are trying to quit. Are you sure?", new Vector2(350, 100), Color.White);
-                _spriteBatch.DrawString(titleFont, "Press A to quit and B to continue the game", new Vector2(235, 650), Color.White);
+                _spriteBatch.DrawString(titleFont, "Press A/Enter to quit and B/Backspace to continue the game", new Vector2(30, 650), Color.White);
             }
             else if (screen == Screen.Skip)
             {
-                string[] names = {"Grade 4 Curse", "Grasshopper Curse", "Brothers Curses", "Choso", "Kurourushi", "Mahito", "Jogo", "Kenjaku", "Mahoraga", "Sukuna"};
+                string[] names = { "Grade 4 Curse", "Grasshopper Curse", "Brothers Curses", "Choso", "Kurourushi", "Mahito", "Jogo", "Kenjaku", "Mahoraga", "Sukuna" };
                 _spriteBatch.DrawString(titleFont, "BATTLE SKIP", new Vector2(30, 40), Color.White);
-                _spriteBatch.DrawString(stagesFont, "Left stick: Select\nA: Start battle\nB / LB: Back", new Vector2(30, 150), Color.White);
+                _spriteBatch.DrawString(stagesFont, "Joystick/WASD: Select\nA/Enter: Start battle\nB/Backspace / LB/Tab: Back", new Vector2(30, 150), Color.White);
                 _spriteBatch.DrawString(stagesFont, "Temporary loadout:\nCleave\nDismantle\nFuga\nInverted Spear", new Vector2(30, 350), Color.White);
                 _spriteBatch.DrawString(stagesFont, "WARNING:\nStarting a skipped battle resets all game progress.\nNo rewards or stage unlocks.", new Vector2(30, 600), Color.Red);
 
@@ -1799,8 +1798,7 @@ namespace JJK_Undertale_Final
                         projectile.Draw(_spriteBatch);
                     mahitoParticleEngine.Draw(_spriteBatch);
                     if (invincibilityTime <= 0f || (int)(invincibilityTime * 10) % 2 == 0)
-                        _spriteBatch.Draw( soulSpirteT, new Rectangle(soulSpriteR.X, soulSpriteR.Y, 20, 20), Color.White);
-                    particleEngine.Draw(_spriteBatch);
+                        _spriteBatch.Draw(soulSpirteT, new Rectangle(soulSpriteR.X, soulSpriteR.Y, 20, 20), Color.White);
                     particleEngine.Draw(_spriteBatch);
                     mahitoParticleEngine.Draw(_spriteBatch);
                     if (b6Slowed)
@@ -2233,7 +2231,9 @@ namespace JJK_Undertale_Final
                     _spriteBatch.DrawString(titleFont, "You have defeated Choso and got rewards!", new Vector2(200, 35), Color.White);
                 else if (battle == Battle.b5)
                     _spriteBatch.DrawString(titleFont, "You have defeated Kurourushi and got rewards!", new Vector2(190, 35), Color.White);
-                _spriteBatch.DrawString(titleFont, "Press B to accept rewards then START to continue !", new Vector2(200, 90), Color.White);
+                else if (battle == Battle.b6)
+                    _spriteBatch.DrawString(titleFont, "You have defeated Mahito and got rewards!", new Vector2(205, 35), Color.White);
+                _spriteBatch.DrawString(titleFont, "Press B/Backspace to accept rewards then START/Space", new Vector2(70, 90), Color.White);
                 DrawRewards();
             }
             else if (screen == Screen.Menu)
@@ -2328,7 +2328,7 @@ namespace JJK_Undertale_Final
             else if (screen == Screen.Lose)
             {
                 _spriteBatch.Draw(backgrounds[11], window, Color.White);
-                _spriteBatch.DrawString(titleFont, "Press START to restart", skipOption, Color.White);
+                _spriteBatch.DrawString(titleFont, "Press START/Space to restart", skipOption, Color.White);
             }
             if (screen == Screen.Battle || screen == Screen.Select)
             {
@@ -2342,10 +2342,10 @@ namespace JJK_Undertale_Final
         {
             if (titleTime <= 22f)
             {
-                _spriteBatch.DrawString(titleFont, "Press A to skip", skipOption, Color.White * 0.2f);
+                _spriteBatch.DrawString(titleFont, "Press Enter / Select to skip", skipOption, Color.White * 0.5f);
                 _spriteBatch.DrawString(titleFont, "Welcome to the Culling Games!", openingText, Color.White);
                 _spriteBatch.DrawString(titleFont, "Curses are going around like crazy!", new Vector2(openingText.X, openingText.Y + 300), Color.White);
-                _spriteBatch.DrawString(titleFont, "It's your j ob to stop them.", new Vector2(openingText.X, openingText.Y + 500), Color.White);
+                _spriteBatch.DrawString(titleFont, "It's your job to stop them.", new Vector2(openingText.X, openingText.Y + 500), Color.White);
                 _spriteBatch.DrawString(titleFont, "You will get skills and items as you fight.", new Vector2(openingText.X, openingText.Y + 700), Color.White);
                 _spriteBatch.DrawString(titleFont, "Avoid attacks as best you can.", new Vector2(openingText.X, openingText.Y + 900), Color.White);
                 _spriteBatch.DrawString(titleFont, "Enemies will get progressively harder!", new Vector2(openingText.X, openingText.Y + 1100), Color.White);
@@ -2354,13 +2354,34 @@ namespace JJK_Undertale_Final
             }
             else
             {
-                _spriteBatch.DrawString(titleFont, "Controls:", new Vector2(controlsText.X, controlsText.Y - 90), Color.White);
-                _spriteBatch.DrawString(titleFont, "Movement = Joystick", controlsText, Color.White);
-                _spriteBatch.DrawString(titleFont, "Select = A", new Vector2(controlsText.X, controlsText.Y + 90), Color.White);
-                _spriteBatch.DrawString(titleFont, "Back = B", new Vector2(controlsText.X, controlsText.Y + 180), Color.White);
-                _spriteBatch.DrawString(titleFont, "Exit or Pause = Z (on the back)", new Vector2(controlsText.X, controlsText.Y + 270), Color.White);
-                _spriteBatch.DrawString(titleFont, "Skip Battles = L (Left Trigger on top of the controller)", new Vector2(controlsText.X, controlsText.Y + 360), Color.White);
-                _spriteBatch.DrawString(titleFont, "Press START to start", startOption, Color.White);
+                _spriteBatch.DrawString(titleFont, "CONTROLS",
+                    new Vector2(600, 50), Color.White);
+
+                _spriteBatch.DrawString(titleFont, "KEYBOARD",
+                    new Vector2(100, 150), Color.Yellow);
+
+                _spriteBatch.DrawString(titleFont, "CONTROLLER",
+                    new Vector2(800, 150), Color.Yellow);
+
+                string keyboardControls =
+                    "Move: WASD / Arrow Keys\n\n" +
+                    "Select: Enter\n\n" +
+                    "Back: Backspace\n\n" +
+                    "Pause: Escape\n\n" +
+                    "Skip Battle: Tab\n\n" +
+                    "Start: Space";
+
+                string controllerControls =
+                    "Move: Joystick\n\n" +
+                    "Select: B\n\n" +
+                    "Back: A\n\n" +
+                    "Pause: Z(on back of controller)\n\n" +
+                    "Skip Battle: LB(button on top of controller)\n\n" +
+                    "Start: START";
+
+                _spriteBatch.DrawString(stagesFont, keyboardControls, new Vector2(100, 250), Color.White);
+                _spriteBatch.DrawString(stagesFont, controllerControls, new Vector2(800, 250), Color.White);
+                _spriteBatch.DrawString(titleFont, "Press SPACE / START to begin", new Vector2(400, 800), Color.White);
             }
         }
         void Spawnb1Projectiles()
@@ -2561,7 +2582,7 @@ namespace JJK_Undertale_Final
         }
         void AddSkillandWeapons()
         {
-            if (BackPressed())
+            if (BackPressed() && !rewardsAccepted)
             {
                 if (skillRarity <= 55)
                 {
@@ -2587,7 +2608,7 @@ namespace JJK_Undertale_Final
                 {
                     if (obtainedSkill == 1 && !skillList.Contains("RCT"))
                         skillList.Add("RCT");
-                    else if (obtainedSkill == 2 && !skillList.Contains("cursedControl"))
+                    else if (obtainedSkill == 2 && !skillList.Contains("curseControl"))
                         skillList.Add("curseControl");
                     else if (obtainedSkill == 3 && !skillList.Contains("bugArmour"))
                         skillList.Add("bugArmour");
@@ -3069,22 +3090,22 @@ namespace JJK_Undertale_Final
         }
         void MoveInMenu()
         {
-            if (stageSelecting && gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f)
+            if (stageSelecting && DownPressed())
             {
                 stageSelecting = false;
                 skillSelecting = true;
             }
-            else if (skillSelecting && gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f)
+            else if (skillSelecting && DownPressed())
             {
                 skillSelecting = false;
                 weaponSelecting = true;
             }
-            else if (skillSelecting && gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f)
+            else if (skillSelecting && UpPressed())
             {
                 stageSelecting = true;
                 skillSelecting = false;
             }
-            else if (weaponSelecting && gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f)
+            else if (weaponSelecting && UpPressed())
             {
                 weaponSelecting = false;
                 skillSelecting = true;
@@ -3092,137 +3113,137 @@ namespace JJK_Undertale_Final
         }
         void MoveStagesSelection()
         {
-            if (stage1Selecting && gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f)
+            if (stage1Selecting && DownPressed())
             {
                 stage1Selecting = false;
                 stage2Selecting = true;
             }
-            else if (stage2Selecting && gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f && stage3Unlock)
+            else if (stage2Selecting && DownPressed() && stage3Unlock)
             {
                 stage2Selecting = false;
                 stage3Selecting = true;
             }
-            else if (stage3Selecting && gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f && stage4Unlock)
+            else if (stage3Selecting && DownPressed() && stage4Unlock)
             {
                 stage3Selecting = false;
                 stage4Selecting = true;
             }
-            else if (stage4Selecting && gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f && stage5Unlock)
+            else if (stage4Selecting && DownPressed() && stage5Unlock)
             {
                 stage4Selecting = false;
                 stage5Selecting = true;
             }
-            else if (stage5Selecting && gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f && stage4Unlock)
+            else if (stage5Selecting && UpPressed() && stage4Unlock)
             {
                 stage5Selecting = false;
                 stage4Selecting = true;
             }
-            else if (stage4Selecting && gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f && stage3Unlock)
+            else if (stage4Selecting && UpPressed() && stage3Unlock)
             {
                 stage4Selecting = false;
                 stage3Selecting = true;
             }
-            else if (stage3Selecting && gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f)
+            else if (stage3Selecting && UpPressed())
             {
                 stage3Selecting = false;
                 stage2Selecting = true;
             }
-            else if (stage2Selecting && gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f)
+            else if (stage2Selecting && UpPressed())
             {
                 stage2Selecting = false;
                 stage1Selecting = true;
             }
-            else if (stage1Selecting && gamePadCurrent.ThumbSticks.Left.X > 0f && gamePadOld.ThumbSticks.Left.X == 0f && stage6Unlock)
+            else if (stage1Selecting && RightPressed() && stage6Unlock)
             {
                 stage1Selecting = false;
                 stage6Selecting = true;
             }
-            else if (stage2Selecting && gamePadCurrent.ThumbSticks.Left.X > 0f && gamePadOld.ThumbSticks.Left.X == 0f && stage7Unlock)
+            else if (stage2Selecting && RightPressed() && stage7Unlock)
             {
                 stage2Selecting = false;
                 stage7Selecting = true;
             }
-            else if (stage3Selecting && gamePadCurrent.ThumbSticks.Left.X > 0f && gamePadOld.ThumbSticks.Left.X == 0f && stage8Unlock)
+            else if (stage3Selecting && RightPressed() && stage8Unlock)
             {
                 stage3Selecting = false;
                 stage8Selecting = true;
             }
-            else if (stage4Selecting && gamePadCurrent.ThumbSticks.Left.X > 0f && gamePadOld.ThumbSticks.Left.X == 0f && stage9Unlock)
+            else if (stage4Selecting && RightPressed() && stage9Unlock)
             {
                 stage4Selecting = false;
                 stage9Selecting = true;
             }
-            else if (stage5Selecting && gamePadCurrent.ThumbSticks.Left.X > 0f && gamePadOld.ThumbSticks.Left.X == 0f && stage10Unlock)
+            else if (stage5Selecting && RightPressed() && stage10Unlock)
             {
                 stage5Selecting = false;
                 stage10Selecting = true;
             }
-            else if (stage6Selecting && gamePadCurrent.ThumbSticks.Left.X < 0f && gamePadOld.ThumbSticks.Left.X == 0f)
+            else if (stage6Selecting && LeftPressed())
             {
                 stage6Selecting = false;
                 stage1Selecting = true;
             }
-            else if (stage7Selecting && gamePadCurrent.ThumbSticks.Left.X < 0f && gamePadOld.ThumbSticks.Left.X == 0f)
+            else if (stage7Selecting && LeftPressed())
             {
                 stage7Selecting = false;
                 stage2Selecting = true;
             }
-            else if (stage8Selecting && gamePadCurrent.ThumbSticks.Left.X < 0f && gamePadOld.ThumbSticks.Left.X == 0f && stage3Unlock)
+            else if (stage8Selecting && LeftPressed() && stage3Unlock)
             {
                 stage8Selecting = false;
                 stage3Selecting = true;
             }
-            else if (stage9Selecting && gamePadCurrent.ThumbSticks.Left.X < 0f && gamePadOld.ThumbSticks.Left.X == 0f && stage4Unlock)
+            else if (stage9Selecting && LeftPressed() && stage4Unlock)
             {
                 stage9Selecting = false;
                 stage4Selecting = true;
             }
-            else if (stage10Selecting && gamePadCurrent.ThumbSticks.Left.X < 0f && gamePadOld.ThumbSticks.Left.X == 0f && stage5Unlock)
+            else if (stage10Selecting && LeftPressed() && stage5Unlock)
             {
                 stage10Selecting = false;
                 stage5Selecting = true;
             }
-            else if (stage6Selecting && gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f && stage7Unlock)
+            else if (stage6Selecting && DownPressed() && stage7Unlock)
             {
                 stage6Selecting = false;
                 stage7Selecting = true;
             }
-            else if (stage7Selecting && gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f && stage8Unlock)
+            else if (stage7Selecting && DownPressed() && stage8Unlock)
             {
                 stage7Selecting = false;
                 stage8Selecting = true;
             }
-            else if (stage8Selecting && gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f && stage9Unlock)
+            else if (stage8Selecting && DownPressed() && stage9Unlock)
             {
                 stage8Selecting = false;
                 stage9Selecting = true;
             }
-            else if (stage9Selecting && gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f && stage10Unlock)
+            else if (stage9Selecting && DownPressed() && stage10Unlock)
             {
                 stage9Selecting = false;
                 stage10Selecting = true;
             }
-            else if (stage10Selecting && gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f && stage9Unlock)
+            else if (stage10Selecting && UpPressed() && stage9Unlock)
             {
                 stage10Selecting = false;
                 stage9Selecting = true;
             }
-            else if (stage9Selecting && gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f && stage8Unlock)
+            else if (stage9Selecting && UpPressed() && stage8Unlock)
             {
                 stage9Selecting = false;
                 stage8Selecting = true;
             }
-            else if (stage8Selecting && gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f && stage7Unlock)
+            else if (stage8Selecting && UpPressed() && stage7Unlock)
             {
                 stage8Selecting = false;
                 stage7Selecting = true;
             }
-            else if (stage7Selecting && gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f && stage6Unlock)
+            else if (stage7Selecting && UpPressed() && stage6Unlock)
             {
                 stage7Selecting = false;
                 stage6Selecting = true;
             }
-            else if (stage6Selecting && gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f && stage5Unlock)
+            else if (stage6Selecting && UpPressed() && stage5Unlock)
             {
                 stage6Selecting = false;
                 stage5Selecting = true;
@@ -3460,7 +3481,7 @@ namespace JJK_Undertale_Final
                 if (selectedWeapon == weapon)
                     _spriteBatch.DrawString(stagesFont, "EQUIPPED", new Vector2(x + 10, y + 159), Color.LimeGreen);
             }
-            _spriteBatch.DrawString(stagesFont, "A - Equip/Unequip     B - Back", new Vector2(700, 820), Color.White);
+            _spriteBatch.DrawString(stagesFont, "A/Enter - Equip/Unequip     B/Backspace - Back", new Vector2(700, 850), Color.White);
         }
         int GetWeaponDamage(string weapon)
         {
@@ -3534,7 +3555,7 @@ namespace JJK_Undertale_Final
                 default: return "Unknown Skill";
             }
         }
-        void DrawSkillMenu() 
+        void DrawSkillMenu()
         {
             _spriteBatch.Draw(emptyBox, new Rectangle(400, 40, 1050, 820), Color.White);
             _spriteBatch.DrawString(titleFont, "SKILL SELECTION", new Vector2(700, 70), Color.White);
@@ -3577,7 +3598,7 @@ namespace JJK_Undertale_Final
                     _spriteBatch.DrawString(stagesFont, "EQUIPPED", new Vector2(x + 8, y + 94), Color.LimeGreen);
                 }
             }
-            _spriteBatch.DrawString(stagesFont, "B - Equip/Unequip     A - Back", new Vector2(700, 840), Color.White);
+            _spriteBatch.DrawString(stagesFont, "A/Enter - Equip/Unequip     B/Backspace - Back", new Vector2(700, 85), Color.White);
         }
         int GetSkillDamage(string skill)
         {
@@ -3629,7 +3650,7 @@ namespace JJK_Undertale_Final
                 string costText = available ? " [" + GetSkillStat(skill) + " | " + cost + " CE]" : " [Unavailable]";
                 _spriteBatch.DrawString(stagesFont, prefix + GetSkillName(skill) + costText, new Vector2(450, 465 + i * 43), color);
             }
-            _spriteBatch.DrawString(stagesFont, "B: Use   A: Cancel", new Vector2(780, 590), Color.White);
+            _spriteBatch.DrawString(stagesFont, "B: Use   A: Cancel", new Vector2(780, 575), Color.White);
         }
         private List<Texture2D> LoadAttackFrames(string folder, string prefix, int frameCount)
         {
