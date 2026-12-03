@@ -41,6 +41,8 @@ namespace JJK_Undertale_Final
         float titleO, titleTime, invincibilityTime;
         Vector2 openingText, controlsText, skipOption, startOption, skillSelectText, weaponSelectText;
         GamePadState gamePadCurrent, gamePadOld;
+        KeyboardState keyboardCurrent, keyboardOld;
+        Vector2 movementCurrent, movementOld;
         charAttack playerAttack;
         ParticleEngine particleEngine;
         ParticleEngine mahitoParticleEngine;
@@ -89,11 +91,11 @@ namespace JJK_Undertale_Final
         bool choosingBattleSkill = false;
         int charCE = 100;
         int charCEMax = 100;
+        int CERegen = 10;
         int speedBoostTurns = 0;
         int defenceBoostTurns = 0;
         int miracleTurns = 0;
-        const int skillEffectDuration = 3;
-        const int cursedEnergyRegen = 10;
+        int skillEffectDuration = 3;
 
         float piercingBloodTimer = 0f;
         float piercingBloodInterval = 1.1f;
@@ -108,7 +110,6 @@ namespace JJK_Undertale_Final
 
         float b6AttackTimer = 0f;
         float b6AttackInterval = 2.5f;
-        bool b6SlamNext = true;
         bool b6Slowed = false;
 
         float b3AttackTimer = 0f;
@@ -212,7 +213,8 @@ namespace JJK_Undertale_Final
             enemyTextures.Add(Content.Load<Texture2D>("Enemies/Jogo"));
             enemyTextures.Add(Content.Load<Texture2D>("Enemies/kenjaku"));
             enemyTextures.Add(Content.Load<Texture2D>("Enemies/mahoraga"));
-            enemyTextures.Add(Content.Load<Texture2D>("Enemies/Sukuna"));
+            enemyTextures.Add(Content.Load<Texture2D>("Enemies/SukunaFirst"));
+            enemyTextures.Add(Content.Load<Texture2D>("Enemies/SukunaFinal"));
 
             for (int i = 1; i <= 10; i++)
                 battleSongs.Add(Content.Load<Song>("Sounds/battle" + i + "Music"));
@@ -349,9 +351,14 @@ namespace JJK_Undertale_Final
         protected override void Update(GameTime gameTime)
         {
             UpdateScreenShake(gameTime);
+
             gamePadOld = gamePadCurrent;
             gamePadCurrent = GamePad.GetState(PlayerIndex.One);
-            if (screen != Screen.Quit && gamePadCurrent.Triggers.Left > 0.5f && gamePadOld.Triggers.Left <= 0.5f)
+
+            keyboardOld = keyboardCurrent;
+            keyboardCurrent = Keyboard.GetState();
+
+            if (screen != Screen.Quit && PausePressed())
             {
                 previousScreen = screen;
                 screen = Screen.Quit;
@@ -359,13 +366,13 @@ namespace JJK_Undertale_Final
             }
             if (screen == Screen.Quit)
             {
-                if (gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                if (SelectPressed())
                     Exit();
-                else if (gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released)
+                else if (BackPressed())
                     screen = previousScreen;
                 return;
             }
-            if (screen != Screen.Skip && gamePadCurrent.Buttons.LeftShoulder == ButtonState.Pressed && gamePadOld.Buttons.LeftShoulder == ButtonState.Released)
+            if (screen != Screen.Skip && SkipPressed())
             {
                 previousScreen = screen;
                 skipStageIndex = 0;
@@ -374,13 +381,13 @@ namespace JJK_Undertale_Final
             }
             if (screen == Screen.Skip)
             {
-                if ((gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released) || (gamePadCurrent.Buttons.LeftShoulder == ButtonState.Pressed && gamePadOld.Buttons.LeftShoulder == ButtonState.Released))
+                if (BackPressed() || SkipPressed())
                 {
                     screen = previousScreen;
                     return;
                 }
                 MoveSkipSelection();
-                if (gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                if (SelectPressed())
                     StartSkipBattle(skipStageIndex);
                 return;
             }
@@ -405,7 +412,7 @@ namespace JJK_Undertale_Final
                 {
                     MediaPlayer.Play(titleSong);
                 }
-                if (gamePadCurrent.Buttons.BigButton == ButtonState.Pressed && gamePadOld.Buttons.BigButton == ButtonState.Released)
+                if (StartPressed())
                 {
                     screen = Screen.Opening;
                     titleTime = 0f;
@@ -418,10 +425,10 @@ namespace JJK_Undertale_Final
                 titleTime += deltaTime;
                 if (titleTime <= 22f)
                     openingText.Y -= 120f * deltaTime;
-                if (gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                if (SelectPressed())
                     titleTime = 22.1f;
 
-                if (titleTime > 22f && gamePadCurrent.Buttons.BigButton == ButtonState.Pressed && gamePadOld.Buttons.BigButton == ButtonState.Released)
+                if (titleTime > 22f && SelectPressed())
                 {
                     screen = Screen.Battle;
                     battle = Battle.b1;
@@ -434,6 +441,7 @@ namespace JJK_Undertale_Final
                     b1Projectiles.Clear();
                     charHealth = charHealthMax;
                     enemyHealth = enemyHealthMax;
+                    CERegen = 10;
                     playerAttack.Reset();
                     ResetBattleEffects();
                     MediaPlayer.Stop();
@@ -469,11 +477,7 @@ namespace JJK_Undertale_Final
                         MediaPlayer.IsRepeating = true;
                         MediaPlayer.Play(battleSongs[0]);
                     }
-                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
-                    movement.Y *= -1;
-
-                    if (movement.LengthSquared() > 1f)
-                        movement.Normalize();
+                    Vector2 movement = GetMovement();
 
                     soulSpriteR.X += (int)(movement.X * currentSpeed * battleTime);
                     soulSpriteR.Y += (int)(movement.Y * currentSpeed * battleTime);
@@ -535,11 +539,7 @@ namespace JJK_Undertale_Final
                         MediaPlayer.IsRepeating = true;
                         MediaPlayer.Play(battleSongs[1]);
                     }
-                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
-                    movement.Y *= -1;
-
-                    if (movement.LengthSquared() > 1f)
-                        movement.Normalize();
+                    Vector2 movement = GetMovement();
 
                     soulSpriteR.X += (int)(movement.X * currentSpeed * battleTime);
                     soulSpriteR.Y += (int)(movement.Y * currentSpeed * battleTime);
@@ -595,11 +595,7 @@ namespace JJK_Undertale_Final
                         MediaPlayer.IsRepeating = true;
                         MediaPlayer.Play(battleSongs[2]);
                     }
-                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
-                    movement.Y *= -1;
-
-                    if (movement.LengthSquared() > 1f)
-                        movement.Normalize();
+                    Vector2 movement = GetMovement();
 
                     soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
                     soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
@@ -683,11 +679,7 @@ namespace JJK_Undertale_Final
                         MediaPlayer.IsRepeating = true;
                         MediaPlayer.Play(battleSongs[3]);
                     }
-                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
-                    movement.Y *= -1;
-
-                    if (movement.LengthSquared() > 1f)
-                        movement.Normalize();
+                    Vector2 movement = GetMovement();
 
                     soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
                     soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
@@ -752,11 +744,7 @@ namespace JJK_Undertale_Final
                         MediaPlayer.IsRepeating = true;
                         MediaPlayer.Play(battleSongs[4]);
                     }
-                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
-                    movement.Y *= -1;
-
-                    if (movement.LengthSquared() > 1f)
-                        movement.Normalize();
+                    Vector2 movement = GetMovement();
 
                     soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
                     soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
@@ -833,11 +821,7 @@ namespace JJK_Undertale_Final
                     float mahitoMovementSpeed = currentSpeed;
                     if (b6Slowed)
                         mahitoMovementSpeed *= 0.5f;
-                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
-                    movement.Y *= -1;
-
-                    if (movement.LengthSquared() > 1f)
-                        movement.Normalize();
+                    Vector2 movement = GetMovement();
 
                     soulSpriteR.X += (int)(movement.X * mahitoMovementSpeed * dt);
                     soulSpriteR.Y += (int)(movement.Y * mahitoMovementSpeed * dt);
@@ -845,15 +829,22 @@ namespace JJK_Undertale_Final
                     soulSpriteR.X = Math.Clamp(soulSpriteR.X, dodgeBoxR.Left, dodgeBoxR.Right - 20);
                     soulSpriteR.Y = Math.Clamp(soulSpriteR.Y, dodgeBoxR.Top, dodgeBoxR.Bottom - 20);
 
+                    bool enraged = enemyHealth <= enemyHealthMax * 0.5f;
+                    b6AttackInterval = enraged ? 1.8f : 2f;
                     b6AttackTimer += dt;
                     if (b6AttackTimer >= b6AttackInterval)
                     {
-                        if (b6SlamNext)
+                        int attack = random.Next(100);
+                        if (attack < 45)
                             SpawnB6Projectiles2();
-                        else
+                        else if (attack < 90)
                             SpawnB6Projectiles1();
-                        b6SlamNext = !b6SlamNext;
-                        b6AttackTimer = 0f;
+                        else
+                        {
+                            SpawnB6Projectiles2();
+                            SpawnB6Projectiles1();
+                        }
+                        b6AttackTimer -= b6AttackInterval;
                     }
                     if (invincibilityTime > 0f)
                         invincibilityTime -= dt;
@@ -917,11 +908,7 @@ namespace JJK_Undertale_Final
                         MediaPlayer.IsRepeating = true;
                         MediaPlayer.Play(battleSongs[6]);
                     }
-                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
-                    movement.Y *= -1;
-
-                    if (movement.LengthSquared() > 1f)
-                        movement.Normalize();
+                    Vector2 movement = GetMovement();
 
                     soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
                     soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
@@ -949,11 +936,7 @@ namespace JJK_Undertale_Final
                         MediaPlayer.IsRepeating = true;
                         MediaPlayer.Play(battleSongs[7]);
                     }
-                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
-                    movement.Y *= -1;
-
-                    if (movement.LengthSquared() > 1f)
-                        movement.Normalize();
+                    Vector2 movement = GetMovement();
 
                     soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
                     soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
@@ -981,11 +964,7 @@ namespace JJK_Undertale_Final
                         MediaPlayer.IsRepeating = true;
                         MediaPlayer.Play(battleSongs[8]);
                     }
-                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
-                    movement.Y *= -1;
-
-                    if (movement.LengthSquared() > 1f)
-                        movement.Normalize();
+                    Vector2 movement = GetMovement();
 
                     soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
                     soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
@@ -1013,11 +992,7 @@ namespace JJK_Undertale_Final
                         MediaPlayer.IsRepeating = true;
                         MediaPlayer.Play(battleSongs[9]);
                     }
-                    Vector2 movement = gamePadCurrent.ThumbSticks.Left;
-                    movement.Y *= -1;
-
-                    if (movement.LengthSquared() > 1f)
-                        movement.Normalize();
+                    Vector2 movement = GetMovement();
 
                     soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
                     soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
@@ -1041,7 +1016,7 @@ namespace JJK_Undertale_Final
             }
             else if (screen == Screen.Lose)
             {
-                if (gamePadCurrent.Buttons.BigButton == ButtonState.Pressed && gamePadOld.Buttons.BigButton == ButtonState.Released)
+                if (StartPressed())
                 {
                     ResetGameProgress();
                     screen = Screen.Title;
@@ -1050,10 +1025,8 @@ namespace JJK_Undertale_Final
             else if (screen == Screen.Select)
             {
                 particleEngine.Enabled = false;
-                float stickX = gamePadCurrent.ThumbSticks.Left.X;
-                float oldStickX = gamePadOld.ThumbSticks.Left.X;
 
-                if (!playerAttack.IsAttacking && !choosingBattleSkill && stickX > 0.5f && oldStickX <= 0.5f)
+                if (!playerAttack.IsAttacking && !choosingBattleSkill && RightPressed())
                 {
                     if (punchSelectingB && equippedSkills.Count != 0)
                     {
@@ -1071,7 +1044,7 @@ namespace JJK_Undertale_Final
                         weaponSelectingB = true;
                     }
                 }
-                else if (!playerAttack.IsAttacking && !choosingBattleSkill && stickX < -0.5f && oldStickX >= -0.5f)
+                else if (!playerAttack.IsAttacking && !choosingBattleSkill && LeftPressed())
                 {
                     if (weaponSelectingB && equippedSkills.Count != 0)
                     {
@@ -1090,8 +1063,8 @@ namespace JJK_Undertale_Final
                     }
                 }
 
-                bool confirmPressed = gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released;
-                if (choosingBattleSkill && gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released)
+                bool confirmPressed = SelectPressed();
+                if (choosingBattleSkill && BackPressed())
                     choosingBattleSkill = false;
 
                 if (!playerAttack.IsAttacking)
@@ -1101,7 +1074,7 @@ namespace JJK_Undertale_Final
                         playerAttack.StartPunch();
                         punchSound.Play();
                     }
-                    else if (weaponSelectingB && confirmPressed)
+                    else if (weaponSelectingB && stickYPressed)
                     {
                         if (!string.IsNullOrEmpty(selectedWeapon))
                         {
@@ -1121,12 +1094,9 @@ namespace JJK_Undertale_Final
                         }
                         else if (choosingBattleSkill)
                         {
-                            float stickY = gamePadCurrent.ThumbSticks.Left.Y;
-                            float oldStickY = gamePadOld.ThumbSticks.Left.Y;
-
-                            if (stickY < -0.5f && oldStickY >= -0.5f)
+                            if (DownPressed())
                                 battleSkillIndex = (battleSkillIndex + 1) % equippedSkills.Count;
-                            else if (stickY > 0.5f && oldStickY <= 0.5f)
+                            else if (UpPressed())
                                 battleSkillIndex = (battleSkillIndex - 1 + equippedSkills.Count) % equippedSkills.Count;
 
                             if (confirmPressed)
@@ -1182,12 +1152,14 @@ namespace JJK_Undertale_Final
                             stage2Unlock = true;
                             charHealthMax = 100;
                             charCEMax = 100;
+                            CERegen = 20;
                         }
                         else if (battle == Battle.b2 && !stage3Unlock)
                         {
                             stage3Unlock = true;
                             charHealthMax = 150;
                             charCEMax = 150;
+                            CERegen = 30;
                         }
                         else if (battle == Battle.b3 && !stage4Unlock)
                         {
@@ -1200,41 +1172,48 @@ namespace JJK_Undertale_Final
                             stage5Unlock = true;
                             charHealthMax = 250;
                             charCEMax = 250;
+                            CERegen = 40;
                         }
                         else if (battle == Battle.b5 && !stage6Unlock)
                         {
                             stage6Unlock = true;
                             charHealthMax = 300;
                             charCEMax = 300;
+                            CERegen = 50;
                         }
                         else if (battle == Battle.b6 && !stage7Unlock)
                         {
                             stage7Unlock = true;
                             charHealthMax = 350;
                             charCEMax = 350;
+                            CERegen = 60;
                         }
                         else if (battle == Battle.b7 && !stage8Unlock)
                         {
                             stage8Unlock = true;
                             charHealthMax = 400;
                             charCEMax = 400;
+                            CERegen = 70;
                         }
                         else if (battle == Battle.b8 && !stage9Unlock)
                         {
                             stage9Unlock = true;
                             charHealthMax = 450;
                             charCEMax = 450;
+                            CERegen = 80;
                         }
                         else if (battle == Battle.b9 && !stage10Unlock)
                         {
                             stage10Unlock = true;
                             charHealthMax = 500;
                             charCEMax = 500;
+                            CERegen = 90;
                         }
                         else if (battle == Battle.b10)
                         {
                             charHealthMax = 550;
                             charCEMax = 550;
+                            CERegen = 100;
                         }
                         rewardsGenerated = false;
                         rewardsAccepted = false;
@@ -1289,7 +1268,7 @@ namespace JJK_Undertale_Final
                 if (!rewardsGenerated)
                     GenerateRewards();
                 AddSkillandWeapons();
-                if (rewardsGenerated && rewardsAccepted && gamePadCurrent.Buttons.BigButton == ButtonState.Pressed && gamePadOld.Buttons.BigButton == ButtonState.Released)
+                if (rewardsGenerated && rewardsAccepted && StartPressed())
                     screen = Screen.Menu;
             }
             else if (screen == Screen.Menu)
@@ -1297,19 +1276,19 @@ namespace JJK_Undertale_Final
                 particleEngine.Enabled = false;
                 if (!showSkillMenu && !showStagesMenu && !showWeaponMenu)
                     MoveInMenu();
-                if (stageSelecting && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                if (stageSelecting && SelectPressed())
                 {
                     stageSelecting = false;
                     showStagesMenu = true;
                     stage1Selecting = true;
                 }
-                else if (weaponSelecting && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                else if (weaponSelecting && SelectPressed())
                 {
                     showWeaponMenu = true;
                     weaponSelecting = false;
                     weaponMenuIndex = 0;
                 }
-                else if (skillSelecting && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                else if (skillSelecting && SelectPressed())
                 {
                     showSkillMenu = true;
                     skillSelecting = false;
@@ -1317,7 +1296,7 @@ namespace JJK_Undertale_Final
                 }
                 else if (showStagesMenu)
                 {
-                    if (gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released)
+                    if (BackPressed())
                     {
                         showStagesMenu = false;
                         stage1Selecting = false;
@@ -1333,7 +1312,7 @@ namespace JJK_Undertale_Final
                         stageSelecting = true;
                     }
                     MoveStagesSelection();
-                    if (stage1Selecting && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    if (stage1Selecting && SelectPressed())
                     {
 
                         showStagesMenu = false;
@@ -1355,7 +1334,7 @@ namespace JJK_Undertale_Final
                         ResetBattleEffects();
                         MediaPlayer.Stop();
                     }
-                    if (stage2Selecting && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    if (stage2Selecting && SelectPressed())
                     {
 
                         showStagesMenu = false;
@@ -1378,7 +1357,7 @@ namespace JJK_Undertale_Final
                         MediaPlayer.Stop();
                     }
 
-                    if (stage3Selecting && stage3Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    if (stage3Selecting && stage3Unlock && SelectPressed())
                     {
                         showStagesMenu = false;
                         stage3Selecting = false;
@@ -1401,7 +1380,7 @@ namespace JJK_Undertale_Final
                         ResetBattleEffects();
                         MediaPlayer.Stop();
                     }
-                    if (stage4Selecting && stage4Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    if (stage4Selecting && stage4Unlock && SelectPressed())
                     {
                         showStagesMenu = false;
                         stage4Selecting = false;
@@ -1423,7 +1402,7 @@ namespace JJK_Undertale_Final
                         ResetBattleEffects();
                         MediaPlayer.Stop();
                     }
-                    if (stage5Selecting && stage5Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    if (stage5Selecting && stage5Unlock && SelectPressed())
                     {
                         showStagesMenu = false;
                         stage5Selecting = false;
@@ -1442,10 +1421,10 @@ namespace JJK_Undertale_Final
                         ResetBattleEffects();
                         MediaPlayer.Stop();
                     }
-                    if (stage6Selecting && stage6Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    if (stage6Selecting && stage6Unlock && SelectPressed())
                     {
                         showStagesMenu = false;
-                        stage5Selecting = false;
+                        stage6Selecting = false;
                         stageSelecting = true;
                         screen = Screen.Battle;
                         battle = Battle.b6;
@@ -1461,7 +1440,7 @@ namespace JJK_Undertale_Final
                         ResetBattleEffects();
                         MediaPlayer.Stop();
                     }
-                    if (stage7Selecting && stage7Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    if (stage7Selecting && stage7Unlock && SelectPressed())
                     {
                         showStagesMenu = false;
                         stage7Selecting = false;
@@ -1480,7 +1459,7 @@ namespace JJK_Undertale_Final
                         ResetBattleEffects();
                         MediaPlayer.Stop();
                     }
-                    if (stage8Selecting && stage8Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    if (stage8Selecting && stage8Unlock && SelectPressed())
                     {
                         showStagesMenu = false;
                         stage8Selecting = false;
@@ -1499,7 +1478,7 @@ namespace JJK_Undertale_Final
                         ResetBattleEffects();
                         MediaPlayer.Stop();
                     }
-                    if (stage9Selecting && stage9Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    if (stage9Selecting && stage9Unlock && SelectPressed())
                     {
                         showStagesMenu = false;
                         stage9Selecting = false;
@@ -1518,7 +1497,7 @@ namespace JJK_Undertale_Final
                         ResetBattleEffects();
                         MediaPlayer.Stop();
                     }
-                    if (stage10Selecting && stage10Unlock && gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                    if (stage10Selecting && stage10Unlock && SelectPressed())
                     {
                         showStagesMenu = false;
                         stage10Selecting = false;
@@ -1540,7 +1519,7 @@ namespace JJK_Undertale_Final
                 }
                 else if (showWeaponMenu)
                 {
-                    if (gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released)
+                    if (BackPressed())
                     {
                         showWeaponMenu = false;
                         weaponSelecting = true;
@@ -1578,7 +1557,7 @@ namespace JJK_Undertale_Final
                                 weaponMenuIndex = weaponList.Count - 1;
                         }
 
-                        if (gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                        if (SelectPressed())
                         {
                             string weapon = weaponList[weaponMenuIndex];
                             selectedWeapon = selectedWeapon == weapon ? "" : weapon;
@@ -1587,7 +1566,7 @@ namespace JJK_Undertale_Final
                 }
                 else if (showSkillMenu)
                 {
-                    if (gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released)
+                    if (BackPressed())
                     {
                         showSkillMenu = false;
                         skillSelecting = true;
@@ -1623,7 +1602,7 @@ namespace JJK_Undertale_Final
                             if (skillMenuIndex < 0)
                                 skillMenuIndex = skillList.Count - 1;
                         }
-                        if (gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released)
+                        if (SelectPressed())
                         {
                             string skill = skillList[skillMenuIndex];
 
@@ -1903,7 +1882,10 @@ namespace JJK_Undertale_Final
                 else if (battle == Battle.b10)
                 {
                     _spriteBatch.Draw(backgrounds[10], window, Color.White);
-                    _spriteBatch.Draw(enemyTextures[9], new Rectangle(550, 100, 400, 300), Color.White);
+                    if (enemyHealth >= 500)
+                        _spriteBatch.Draw(enemyTextures[9], new Rectangle(600, 100, 300, 300), Color.White);
+                    else if (enemyHealth < 500)
+                        _spriteBatch.Draw(enemyTextures[10], new Rectangle(600, 100, 300, 300), Color.White);
                     _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
                     int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
                     if (enemyBarWidth > 0)
@@ -2207,7 +2189,10 @@ namespace JJK_Undertale_Final
                 else if (battle == Battle.b10)
                 {
                     _spriteBatch.Draw(backgrounds[10], window, Color.White);
-                    _spriteBatch.Draw(enemyTextures[9], new Rectangle(550, 100, 400, 300), Color.White);
+                    if (enemyHealth >= 500)
+                        _spriteBatch.Draw(enemyTextures[9], new Rectangle(600, 100, 300, 300), Color.White);
+                    else if (enemyHealth < 500)
+                        _spriteBatch.Draw(enemyTextures[10], new Rectangle(600, 100, 300, 300), Color.White);
                     _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
                     int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
 
@@ -2412,7 +2397,7 @@ namespace JJK_Undertale_Final
         {
             Vector2 soulCenter = new Vector2(soulSpriteR.X + 10, soulSpriteR.Y + 10);
 
-            int projectileCount = 12;
+            int projectileCount = 10;
             float radius = 250f;
 
             for (int i = 0; i < projectileCount; i++)
@@ -2531,16 +2516,30 @@ namespace JJK_Undertale_Final
         }
         void SpawnB6Projectiles1()
         {
-            Vector2 target = new Vector2(dodgeBoxR.Center.X, soulSpriteR.Y + 10);
-            target.Y = MathHelper.Clamp(target.Y, dodgeBoxR.Top + 33, soulSpriteR.Y + 10);
-            b6Projectiles.Add(new b6Projectile(target, mahitoSliceFrames, mahitoWarningCircle, dodgeBoxR));
+            bool verticleSlice = random.NextDouble() < 0.4;
+            Vector2 target = new Vector2(soulSpriteR.X + 10, soulSpriteR.Y + 10);
+            b6Projectiles.Add(new b6Projectile(target, mahitoSliceFrames, mahitoWarningCircle, dodgeBoxR, verticleSlice));
         }
         void SpawnB6Projectiles2()
         {
             Vector2 target = new Vector2(soulSpriteR.X + 10, soulSpriteR.Y + 10);
-            target.X = MathHelper.Clamp(target.X, dodgeBoxR.Left + 105, dodgeBoxR.Right - 105);
-            target.Y = MathHelper.Clamp(target.Y, dodgeBoxR.Top + 105, dodgeBoxR.Bottom - 105);
+            target.X = MathHelper.Clamp(target.X, dodgeBoxR.Left + 60, dodgeBoxR.Right - 60);
+            target.Y = MathHelper.Clamp(target.Y, dodgeBoxR.Top + 60, dodgeBoxR.Bottom - 60);
             b6Projectiles.Add(new b6Projectile(target, mahitoRockyGround, mahitoWarningCircle, dodgeBoxR));
+
+            bool enraged = enemyHealth <= enemyHealthMax * 0.5f;
+            double doubleSlamChance = enraged ? 0.35 : 0.15;
+            if (random.NextDouble() < doubleSlamChance)
+            {
+                Vector2 secondTarget = target;
+
+                secondTarget.X += random.Next(2) == 0 ? -230f : 230f;
+                secondTarget.X = MathHelper.Clamp(secondTarget.X, dodgeBoxR.Left + 60, dodgeBoxR.Right - 60);
+                secondTarget.Y = MathHelper.Clamp(secondTarget.Y + random.Next(-70, 71), dodgeBoxR.Top + 60, dodgeBoxR.Bottom - 60);
+
+                if (Vector2.Distance(target, secondTarget) >= 150f)
+                    b6Projectiles.Add(new b6Projectile(secondTarget, mahitoRockyGround, mahitoWarningCircle, dodgeBoxR));
+            }
         }
         void ResetB5Attacks()
         {
@@ -2553,9 +2552,8 @@ namespace JJK_Undertale_Final
         void ResetB6Attacks()
         {
             b6Projectiles.Clear();
-            b6AttackTimer = 0f;
-            b6AttackInterval = 2.5f;
-            b6SlamNext = true;
+            b6AttackTimer = 1.2f;
+            b6AttackInterval = 1.8f;
             b6Slowed = false;
             particleEngine.Enabled = false;
             mahitoParticleEngine.Enabled = false;
@@ -2563,7 +2561,7 @@ namespace JJK_Undertale_Final
         }
         void AddSkillandWeapons()
         {
-            if (gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released)
+            if (BackPressed())
             {
                 if (skillRarity <= 55)
                 {
@@ -3232,18 +3230,19 @@ namespace JJK_Undertale_Final
         }
         void MoveSkipSelection()
         {
-            Vector2 stick = gamePadCurrent.ThumbSticks.Left;
-            Vector2 old = gamePadOld.ThumbSticks.Left;
             int row = skipStageIndex % 5;
             int column = skipStageIndex / 5;
 
-            if (stick.X > 0.5f && old.X <= 0.5f)
+            if (RightPressed())
                 column = 1;
-            else if (stick.X < -0.5f && old.X >= -0.5f)
+
+            else if (LeftPressed())
                 column = 0;
-            else if (stick.Y < -0.5f && old.Y >= -0.5f)
+
+            else if (DownPressed())
                 row = Math.Min(4, row + 1);
-            else if (stick.Y > 0.5f && old.Y <= 0.5f)
+
+            else if (UpPressed())
                 row = Math.Max(0, row - 1);
 
             skipStageIndex = column * 5 + row;
@@ -3266,6 +3265,7 @@ namespace JJK_Undertale_Final
 
             charHealth = charHealthMax;
             charCE = charCEMax;
+            CERegen = 60;
 
             battle = (Battle)index;
             enemyHealthMax = 100 * (index + 1);
@@ -3660,24 +3660,24 @@ namespace JJK_Undertale_Final
         }
         private void RegisterSkills()
         {
-            TryRegisterSkill("explodingFlesh", 7, 35, 25);
-            TryRegisterSkill("strawDoll", 6, 30, 26);
+            TryRegisterSkill("explodingFlesh", 7, 65, 25);
+            TryRegisterSkill("strawDoll", 6, 70, 26);
             TryRegisterSkill("miracle", 6, 0, 30, charAttack.EffectType.Miracle);
-            TryRegisterSkill("ice", 6, 70, 50);
-            TryRegisterSkill("blood", 8, 75, 55);
+            TryRegisterSkill("ice", 6, 90, 50);
+            TryRegisterSkill("blood", 8, 95, 55);
             TryRegisterSkill("projection", 9, 0, 40, charAttack.EffectType.Speed);
-            TryRegisterSkill("ratio", 8, 80, 60);
+            TryRegisterSkill("ratio", 8, 100, 60);
             TryRegisterSkill("RCT", 9, 0, 75, charAttack.EffectType.Heal);
-            TryRegisterSkill("curseControl", 8, 100, 85);
+            TryRegisterSkill("curseControl", 8, 130, 85);
             TryRegisterSkill("bugArmour", 9, 0, 55, charAttack.EffectType.Defence);
-            TryRegisterSkill("graniteBlast", 8, 105, 90);
-            TryRegisterSkill("dismantle", 8, 150, 110);
-            TryRegisterSkill("cleave", 8, 160, 115);
-            TryRegisterSkill("beastAmber", 8, 155, 105);
-            TryRegisterSkill("blue", 9, 140, 120);
-            TryRegisterSkill("red", 9, 180, 130);
-            TryRegisterSkill("fuga", 9, 450, 250);
-            TryRegisterSkill("purple", 9, 500, 300);
+            TryRegisterSkill("graniteBlast", 8, 135, 90);
+            TryRegisterSkill("dismantle", 8, 190, 110);
+            TryRegisterSkill("cleave", 8, 200, 115);
+            TryRegisterSkill("beastAmber", 8, 185, 105);
+            TryRegisterSkill("blue", 9, 190, 120);
+            TryRegisterSkill("red", 9, 200, 130);
+            TryRegisterSkill("fuga", 9, 500, 250);
+            TryRegisterSkill("purple", 9, 525, 300);
         }
         private void TryRegisterSkill(string name, int frames, int damage, int cursedEnergyCost, charAttack.EffectType effect = charAttack.EffectType.None)
         {
@@ -3746,7 +3746,7 @@ namespace JJK_Undertale_Final
                 defenceBoostTurns--;
             if (miracleTurns > 0)
                 miracleTurns--;
-            charCE = Math.Min(charCEMax, charCE + cursedEnergyRegen);
+            charCE = Math.Min(charCEMax, charCE + CERegen);
         }
         private void TakeDamage(int damage)
         {
@@ -3816,6 +3816,105 @@ namespace JJK_Undertale_Final
             }
             else
                 shakeOffset = Vector2.Zero;
+        }
+        bool SelectPressed()
+        {
+            return (gamePadCurrent.Buttons.B == ButtonState.Pressed
+                && gamePadOld.Buttons.B == ButtonState.Released)
+                || (keyboardCurrent.IsKeyDown(Keys.Enter)
+                && keyboardOld.IsKeyUp(Keys.Enter));
+        }
+        bool BackPressed()
+        {
+            return (gamePadCurrent.Buttons.A == ButtonState.Pressed
+                && gamePadOld.Buttons.A == ButtonState.Released)
+                || (keyboardCurrent.IsKeyDown(Keys.Back)
+                && keyboardOld.IsKeyUp(Keys.Back));
+        }
+        bool StartPressed()
+        {
+            return (gamePadCurrent.Buttons.BigButton == ButtonState.Pressed
+                && gamePadOld.Buttons.BigButton == ButtonState.Released)
+                || (gamePadCurrent.Buttons.Start == ButtonState.Pressed
+                && gamePadOld.Buttons.Start == ButtonState.Released)
+                || (keyboardCurrent.IsKeyDown(Keys.Space)
+                && keyboardOld.IsKeyUp(Keys.Space));
+        }
+        bool PausePressed()
+        {
+            return (gamePadCurrent.Triggers.Left > 0.5f
+                && gamePadOld.Triggers.Left <= 0.5f)
+                || (keyboardCurrent.IsKeyDown(Keys.Escape)
+                && keyboardOld.IsKeyUp(Keys.Escape));
+        }
+        bool SkipPressed()
+        {
+            return (gamePadCurrent.Buttons.LeftShoulder == ButtonState.Pressed
+                && gamePadOld.Buttons.LeftShoulder == ButtonState.Released)
+                || (keyboardCurrent.IsKeyDown(Keys.Tab)
+                && keyboardOld.IsKeyUp(Keys.Tab));
+        }
+        bool UpPressed()
+        {
+            return (gamePadCurrent.ThumbSticks.Left.Y > 0.5f
+                && gamePadOld.ThumbSticks.Left.Y <= 0.5f)
+                || (keyboardCurrent.IsKeyDown(Keys.W)
+                && keyboardOld.IsKeyUp(Keys.W))
+                || (keyboardCurrent.IsKeyDown(Keys.Up)
+                && keyboardOld.IsKeyUp(Keys.Up));
+        }
+        bool DownPressed()
+        {
+            return (gamePadCurrent.ThumbSticks.Left.Y < -0.5f
+                && gamePadOld.ThumbSticks.Left.Y >= -0.5f)
+                || (keyboardCurrent.IsKeyDown(Keys.S)
+                && keyboardOld.IsKeyUp(Keys.S))
+                || (keyboardCurrent.IsKeyDown(Keys.Down)
+                && keyboardOld.IsKeyUp(Keys.Down));
+        }
+        bool LeftPressed()
+        {
+            return (gamePadCurrent.ThumbSticks.Left.X < -0.5f
+                && gamePadOld.ThumbSticks.Left.X >= -0.5f)
+                || (keyboardCurrent.IsKeyDown(Keys.A)
+                && keyboardOld.IsKeyUp(Keys.A))
+                || (keyboardCurrent.IsKeyDown(Keys.Left)
+                && keyboardOld.IsKeyUp(Keys.Left));
+        }
+        bool RightPressed()
+        {
+            return (gamePadCurrent.ThumbSticks.Left.X > 0.5f
+                && gamePadOld.ThumbSticks.Left.X <= 0.5f)
+                || (keyboardCurrent.IsKeyDown(Keys.D)
+                && keyboardOld.IsKeyUp(Keys.D))
+                || (keyboardCurrent.IsKeyDown(Keys.Right)
+                && keyboardOld.IsKeyUp(Keys.Right));
+        }
+        Vector2 GetMovement()
+        {
+            Vector2 movement = gamePadCurrent.ThumbSticks.Left;
+            movement.Y *= -1;
+
+            if (keyboardCurrent.IsKeyDown(Keys.W)
+                || keyboardCurrent.IsKeyDown(Keys.Up))
+                movement.Y -= 1;
+
+            if (keyboardCurrent.IsKeyDown(Keys.S)
+                || keyboardCurrent.IsKeyDown(Keys.Down))
+                movement.Y += 1;
+
+            if (keyboardCurrent.IsKeyDown(Keys.A)
+                || keyboardCurrent.IsKeyDown(Keys.Left))
+                movement.X -= 1;
+
+            if (keyboardCurrent.IsKeyDown(Keys.D)
+                || keyboardCurrent.IsKeyDown(Keys.Right))
+                movement.X += 1;
+
+            if (movement.LengthSquared() > 1f)
+                movement.Normalize();
+
+            return movement;
         }
     }
 }

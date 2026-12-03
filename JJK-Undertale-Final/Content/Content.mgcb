@@ -572,7 +572,7 @@
 /processorParam:Version=3.8.5.1
 /build:Enemies/mahoraga.png
 
-#begin Enemies/Sukuna.png
+#begin Enemies/SukunaFinal.png
 /importer:TextureImporter
 /processor:TextureProcessor
 /processorParam:ColorKeyColor=255,0,255,255
@@ -583,7 +583,20 @@
 /processorParam:MakeSquare=False
 /processorParam:TextureFormat=Color
 /processorParam:Version=3.8.5.1
-/build:Enemies/Sukuna.png
+/build:Enemies/SukunaFinal.png
+
+#begin Enemies/SukunaFirst.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/processorParam:Version=3.8.5.1
+/build:Enemies/SukunaFirst.png
 
 #begin enemyHealth.png
 /importer:TextureImporter

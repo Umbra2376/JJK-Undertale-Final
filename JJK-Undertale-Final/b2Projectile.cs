@@ -23,8 +23,7 @@ namespace JJK_Undertale_Final
 
         public void Update(GameTime gameTime)
         {
-            float deltaTime =
-                (float)gameTime.ElapsedGameTime.TotalSeconds;
+            float deltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
             _position += _direction * _speed * deltaTime;
             _rotation += 2f * deltaTime;

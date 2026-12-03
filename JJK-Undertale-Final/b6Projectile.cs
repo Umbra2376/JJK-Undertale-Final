@@ -22,16 +22,17 @@ namespace JJK_Undertale_Final
         private float _timer = 0f;
         private bool _impacted = false;
 
-        private float _slamWarningTime = 0.6f;
-        private float _slameDamageTime = 0.15f;
-        private float _slamRadius = 105f;
-        private float _rockDuration = 5f;
+        private float _slamWarningTime = 0.8f;
+        private float _slameDamageTime = 0.2f;
+        private float _slamRadius = 120f;
+        private float _rockDuration = 6f;
 
-        private float _sliceWarningTime = 0.6f;
-        private float _sliceFrameTime = 0.06f;
-        private float _sliceDamageTime = 0.2f;
-        private int _sliceHeight = 65;
+        private float _sliceWarningTime = 0.45f;
+        private float _sliceFrameTime = 0.1f;
+        private int _sliceHeight = 80;
         private int _currentFrame = 0;
+
+        private bool _verticleSlash = false;
 
         public int Damage
         {
@@ -57,13 +58,14 @@ namespace JJK_Undertale_Final
             _warningTexture = warningTexture;
             _dodgeBox = dodgeBox;
         }
-        public b6Projectile(Vector2 position, List<Texture2D> sliceFrames, Texture2D warningTexture, Rectangle dodgeBox)
+        public b6Projectile(Vector2 position, List<Texture2D> sliceFrames, Texture2D warningTexture, Rectangle dodgeBox, bool verticleSlash)
         {
             _type = AttackType.Slice;
             _position = position;
             _sliceFrames = sliceFrames;
             _warningTexture = warningTexture;
             _dodgeBox = dodgeBox;
+            _verticleSlash = verticleSlash;
         }
         public void Update(GameTime gameTime)
         {
@@ -85,7 +87,7 @@ namespace JJK_Undertale_Final
             }
             else if (_type == AttackType.Slice)
             {
-                if (_timer >= _slamWarningTime)
+                if (_timer >= _sliceWarningTime)
                 {
                     if (!_impacted)
                     {
@@ -110,6 +112,8 @@ namespace JJK_Undertale_Final
         {
             get
             {
+                if (_verticleSlash)
+                    return new Rectangle((int)_position.X - _sliceHeight / 2, _dodgeBox.Top, _sliceHeight, _dodgeBox.Height);
                 return new Rectangle(_dodgeBox.Left, (int)_position.Y - _sliceHeight / 2, _dodgeBox.Width, _sliceHeight);
             }
         }
@@ -193,7 +197,18 @@ namespace JJK_Undertale_Final
             else
             {
                 int frame = Math.Clamp(_currentFrame, 0, _sliceFrames.Count - 1);
-                spriteBatch.Draw(_sliceFrames[frame], SliceBounds, Color.White);
+                Texture2D texture = _sliceFrames[frame];
+
+                if (_verticleSlash)
+                {
+                    Vector2 origin = new Vector2(texture.Width / 2f, texture.Height / 2f);
+                    Vector2 scale = new Vector2((float)_dodgeBox.Height / texture.Width, (float)_sliceHeight / texture.Height);
+                    Vector2 center = new Vector2(SliceBounds.Center.X, SliceBounds.Center.Y);
+
+                    spriteBatch.Draw(texture, center, null, Color.White, MathHelper.PiOver2, origin, scale, SpriteEffects.None, 0f);
+                }
+                else
+                    spriteBatch.Draw(texture, SliceBounds, Color.White);
             }
         }
     }
