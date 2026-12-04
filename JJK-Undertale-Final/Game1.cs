@@ -26,7 +26,7 @@ namespace JJK_Undertale_Final
         float shakeIntensity = 0f;
         Vector2 shakeOffset = Vector2.Zero;
         Random shakeRandom = new Random();
-        Texture2D titleImg, dodgeBoxT, soulSpirteT, charHBarT, enemyHBarT, charCEBarT, emptyBox, punchSelection, weaponSelection, skillSelection, barTexture;
+        Texture2D titleImg, dodgeBoxT, dodgeBoxInside, soulSpirteT, charHBarT, enemyHBarT, charCEBarT, emptyBox, punchSelection, weaponSelection, skillSelection, barTexture;
         SpriteFont titleFont, stagesFont;
         Song titleSong, menuSong;
         SoundEffect punchSound, weaponSound, hitSound;
@@ -50,7 +50,7 @@ namespace JJK_Undertale_Final
         {
             Title, Opening, Menu, Battle, Select, BattleRewards, Win, Lose, Quit, Skip
         }
-        Screen screen = Screen.BattleRewards;
+        Screen screen = Screen.Title;
         Screen previousScreen = Screen.Title;
         enum Battle
         {
@@ -200,6 +200,7 @@ namespace JJK_Undertale_Final
             titleFont = Content.Load<SpriteFont>("titleFont");
             stagesFont = Content.Load<SpriteFont>("stagesFont");
             dodgeBoxT = Content.Load<Texture2D>("dodgeBox");
+            dodgeBoxInside = Content.Load<Texture2D>("dodgeBoxInside");
             soulSpirteT = Content.Load<Texture2D>("soulSprite");
             emptyBox = Content.Load<Texture2D>("emptySlot");
 
@@ -1670,6 +1671,7 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
                     _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
                     _spriteBatch.DrawString(titleFont, "Enemy HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxInside, dodgeBoxR, Color.White);
                     _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
                     foreach (b1Projectile b1projectile in b1Projectiles)
                     {
@@ -1696,6 +1698,7 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
                     _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
                     _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxInside, dodgeBoxR, Color.White);
                     _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
                     foreach (b2Projectile projectile in b2Projectiles)
                     {
@@ -1722,6 +1725,7 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
                     _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
                     _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxInside, dodgeBoxR, Color.White);
                     _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
                     foreach (b3Projectile projectile in b3Projectiles)
                         projectile.Draw(_spriteBatch);
@@ -1745,6 +1749,7 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
                     _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
                     _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxInside, dodgeBoxR, Color.White);
                     _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
                     foreach (b4Projectile projectile in b4Projectiles)
                         projectile.Draw(_spriteBatch);
@@ -1768,6 +1773,7 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
                     _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
                     _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxInside, dodgeBoxR, Color.White);
                     _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
                     foreach (b5Projectile projectile in b5Projectiles)
                         projectile.Draw(_spriteBatch);
@@ -1791,6 +1797,7 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
                     _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
                     _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxInside, dodgeBoxR, Color.White);
                     _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
                     foreach (b6Projectile projectile in b6Projectiles)
                         projectile.DrawGround(_spriteBatch);
@@ -1821,6 +1828,7 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
                     _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
                     _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxInside, dodgeBoxR, Color.White);
                     _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
 
                     if (invincibilityTime <= 0f || (int)(invincibilityTime * 10) % 2 == 0)
@@ -1843,6 +1851,7 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
                     _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
                     _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxInside, dodgeBoxR, Color.White);
                     _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
 
                     if (invincibilityTime <= 0f || (int)(invincibilityTime * 10) % 2 == 0)
@@ -1865,6 +1874,7 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
                     _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
                     _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxInside, dodgeBoxR, Color.White);
                     _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
 
                     if (invincibilityTime <= 0f || (int)(invincibilityTime * 10) % 2 == 0)
@@ -1890,6 +1900,7 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
                     _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
                     _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
+                    _spriteBatch.Draw(dodgeBoxInside, dodgeBoxR, Color.White);
                     _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
 
                     if (invincibilityTime <= 0f || (int)(invincibilityTime * 10) % 2 == 0)
@@ -3598,7 +3609,7 @@ namespace JJK_Undertale_Final
                     _spriteBatch.DrawString(stagesFont, "EQUIPPED", new Vector2(x + 8, y + 94), Color.LimeGreen);
                 }
             }
-            _spriteBatch.DrawString(stagesFont, "A/Enter - Equip/Unequip     B/Backspace - Back", new Vector2(700, 85), Color.White);
+            _spriteBatch.DrawString(stagesFont, "A/Enter - Equip/Unequip     B/Backspace - Back", new Vector2(700, 850), Color.White);
         }
         int GetSkillDamage(string skill)
         {
@@ -3840,98 +3851,53 @@ namespace JJK_Undertale_Final
         }
         bool SelectPressed()
         {
-            return (gamePadCurrent.Buttons.B == ButtonState.Pressed
-                && gamePadOld.Buttons.B == ButtonState.Released)
-                || (keyboardCurrent.IsKeyDown(Keys.Enter)
-                && keyboardOld.IsKeyUp(Keys.Enter));
+            return (gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released) || (keyboardCurrent.IsKeyDown(Keys.Enter) && keyboardOld.IsKeyUp(Keys.Enter));
         }
         bool BackPressed()
         {
-            return (gamePadCurrent.Buttons.A == ButtonState.Pressed
-                && gamePadOld.Buttons.A == ButtonState.Released)
-                || (keyboardCurrent.IsKeyDown(Keys.Back)
-                && keyboardOld.IsKeyUp(Keys.Back));
+            return (gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released) || (keyboardCurrent.IsKeyDown(Keys.Back)  && keyboardOld.IsKeyUp(Keys.Back));
         }
         bool StartPressed()
         {
-            return (gamePadCurrent.Buttons.BigButton == ButtonState.Pressed
-                && gamePadOld.Buttons.BigButton == ButtonState.Released)
-                || (gamePadCurrent.Buttons.Start == ButtonState.Pressed
-                && gamePadOld.Buttons.Start == ButtonState.Released)
-                || (keyboardCurrent.IsKeyDown(Keys.Space)
-                && keyboardOld.IsKeyUp(Keys.Space));
+            return (gamePadCurrent.Buttons.BigButton == ButtonState.Pressed && gamePadOld.Buttons.BigButton == ButtonState.Released) || (keyboardCurrent.IsKeyDown(Keys.Space) && keyboardOld.IsKeyUp(Keys.Space));
         }
         bool PausePressed()
         {
-            return (gamePadCurrent.Triggers.Left > 0.5f
-                && gamePadOld.Triggers.Left <= 0.5f)
-                || (keyboardCurrent.IsKeyDown(Keys.Escape)
-                && keyboardOld.IsKeyUp(Keys.Escape));
+            return (gamePadCurrent.Triggers.Left > 0.5f && gamePadOld.Triggers.Left <= 0.5f) || (keyboardCurrent.IsKeyDown(Keys.Escape) && keyboardOld.IsKeyUp(Keys.Escape));
         }
         bool SkipPressed()
         {
-            return (gamePadCurrent.Buttons.LeftShoulder == ButtonState.Pressed
-                && gamePadOld.Buttons.LeftShoulder == ButtonState.Released)
-                || (keyboardCurrent.IsKeyDown(Keys.Tab)
-                && keyboardOld.IsKeyUp(Keys.Tab));
+            return (gamePadCurrent.Buttons.LeftShoulder == ButtonState.Pressed && gamePadOld.Buttons.LeftShoulder == ButtonState.Released) || (keyboardCurrent.IsKeyDown(Keys.Tab) && keyboardOld.IsKeyUp(Keys.Tab));
         }
         bool UpPressed()
         {
-            return (gamePadCurrent.ThumbSticks.Left.Y > 0.5f
-                && gamePadOld.ThumbSticks.Left.Y <= 0.5f)
-                || (keyboardCurrent.IsKeyDown(Keys.W)
-                && keyboardOld.IsKeyUp(Keys.W))
-                || (keyboardCurrent.IsKeyDown(Keys.Up)
-                && keyboardOld.IsKeyUp(Keys.Up));
+            return (gamePadCurrent.ThumbSticks.Left.Y > 0.5f  && gamePadOld.ThumbSticks.Left.Y <= 0.5f) || (keyboardCurrent.IsKeyDown(Keys.W) && keyboardOld.IsKeyUp(Keys.W)) || (keyboardCurrent.IsKeyDown(Keys.Up) && keyboardOld.IsKeyUp(Keys.Up));
         }
         bool DownPressed()
         {
-            return (gamePadCurrent.ThumbSticks.Left.Y < -0.5f
-                && gamePadOld.ThumbSticks.Left.Y >= -0.5f)
-                || (keyboardCurrent.IsKeyDown(Keys.S)
-                && keyboardOld.IsKeyUp(Keys.S))
-                || (keyboardCurrent.IsKeyDown(Keys.Down)
-                && keyboardOld.IsKeyUp(Keys.Down));
+            return (gamePadCurrent.ThumbSticks.Left.Y < -0.5f && gamePadOld.ThumbSticks.Left.Y >= -0.5f) || (keyboardCurrent.IsKeyDown(Keys.S) && keyboardOld.IsKeyUp(Keys.S)) || (keyboardCurrent.IsKeyDown(Keys.Down) && keyboardOld.IsKeyUp(Keys.Down));
         }
         bool LeftPressed()
         {
-            return (gamePadCurrent.ThumbSticks.Left.X < -0.5f
-                && gamePadOld.ThumbSticks.Left.X >= -0.5f)
-                || (keyboardCurrent.IsKeyDown(Keys.A)
-                && keyboardOld.IsKeyUp(Keys.A))
-                || (keyboardCurrent.IsKeyDown(Keys.Left)
-                && keyboardOld.IsKeyUp(Keys.Left));
+            return (gamePadCurrent.ThumbSticks.Left.X < -0.5f && gamePadOld.ThumbSticks.Left.X >= -0.5f) || (keyboardCurrent.IsKeyDown(Keys.A) && keyboardOld.IsKeyUp(Keys.A)) || (keyboardCurrent.IsKeyDown(Keys.Left) && keyboardOld.IsKeyUp(Keys.Left));
         }
         bool RightPressed()
         {
-            return (gamePadCurrent.ThumbSticks.Left.X > 0.5f
-                && gamePadOld.ThumbSticks.Left.X <= 0.5f)
-                || (keyboardCurrent.IsKeyDown(Keys.D)
-                && keyboardOld.IsKeyUp(Keys.D))
-                || (keyboardCurrent.IsKeyDown(Keys.Right)
-                && keyboardOld.IsKeyUp(Keys.Right));
+            return (gamePadCurrent.ThumbSticks.Left.X > 0.5f && gamePadOld.ThumbSticks.Left.X <= 0.5f) || (keyboardCurrent.IsKeyDown(Keys.D) && keyboardOld.IsKeyUp(Keys.D)) || (keyboardCurrent.IsKeyDown(Keys.Right) && keyboardOld.IsKeyUp(Keys.Right));
         }
         Vector2 GetMovement()
         {
             Vector2 movement = gamePadCurrent.ThumbSticks.Left;
             movement.Y *= -1;
 
-            if (keyboardCurrent.IsKeyDown(Keys.W)
-                || keyboardCurrent.IsKeyDown(Keys.Up))
+            if (keyboardCurrent.IsKeyDown(Keys.W) || keyboardCurrent.IsKeyDown(Keys.Up))
                 movement.Y -= 1;
-
-            if (keyboardCurrent.IsKeyDown(Keys.S)
-                || keyboardCurrent.IsKeyDown(Keys.Down))
+            if (keyboardCurrent.IsKeyDown(Keys.S) || keyboardCurrent.IsKeyDown(Keys.Down))
                 movement.Y += 1;
-
-            if (keyboardCurrent.IsKeyDown(Keys.A)
-                || keyboardCurrent.IsKeyDown(Keys.Left))
+            if (keyboardCurrent.IsKeyDown(Keys.A) || keyboardCurrent.IsKeyDown(Keys.Left))
                 movement.X -= 1;
-
-            if (keyboardCurrent.IsKeyDown(Keys.D)
-                || keyboardCurrent.IsKeyDown(Keys.Right))
+            if (keyboardCurrent.IsKeyDown(Keys.D) || keyboardCurrent.IsKeyDown(Keys.Right))
                 movement.X += 1;
-
             if (movement.LengthSquared() > 1f)
                 movement.Normalize();
 
