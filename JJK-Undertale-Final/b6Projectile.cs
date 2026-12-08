@@ -25,9 +25,9 @@ namespace JJK_Undertale_Final
         private float _slamWarningTime = 0.8f;
         private float _slameDamageTime = 0.2f;
         private float _slamRadius = 120f;
-        private float _rockDuration = 6f;
+        private float _rockDuration = 4f;
 
-        private float _sliceWarningTime = 0.45f;
+        private float _sliceWarningTime = 0.65f;
         private float _sliceFrameTime = 0.1f;
         private int _sliceHeight = 80;
         private int _currentFrame = 0;

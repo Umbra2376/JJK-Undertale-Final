@@ -80,11 +80,13 @@ namespace JJK_Undertale_Final
         List<b4Projectile> b4Projectiles = new List<b4Projectile>();
         List<b5Projectile> b5Projectiles = new List<b5Projectile>();
         List<b6Projectile> b6Projectiles = new List<b6Projectile>();
+        List<b7Projectile> b7Projectiles = new List<b7Projectile>();
         List<Texture2D> supernovaFrames = new List<Texture2D>();
         List<Texture2D> mahitoSliceFrames = new List<Texture2D>();
         Texture2D chosoHands, chosoCharge, chosoBeam;
         Texture2D kurourushiRoach, kurourushiSlash, kurourushiEgg;
         Texture2D mahitoRockyGround, mahitoWarningCircle, mahitoRockParticle;
+        Texture2D jogoEmberInsect, jogoLava, jogoMoltenBarrage, jogoDomainFireball, jogoDomainBackground;
 
         int battleSkillIndex = 0;
         bool choosingBattleSkill = false;
@@ -108,8 +110,20 @@ namespace JJK_Undertale_Final
         float swarmAngle = 0f;
 
         float b6AttackTimer = 0f;
-        float b6AttackInterval = 2.5f;
+        float b6AttackInterval = 2.75f;
         bool b6Slowed = false;
+
+        enum B7Attack
+        {
+            emberInsect, moltenBarrage, ironMountainCollapse 
+        }
+        B7Attack b7Attack = B7Attack.emberInsect;
+        bool b7DomainActive = false;
+        bool b7DomainTransition = false;
+        float b7TransitionTimer = 0f;
+        float b7AttackTimer = 0f;
+        float b7AttackElapsed = 0f;
+        float b7InsectInterval = 2.5f;
 
         float b3AttackTimer = 0f;
         float b3AttackInterval = 2.5f;
@@ -319,6 +333,11 @@ namespace JJK_Undertale_Final
             mahitoSliceFrames.Add(Content.Load<Texture2D>("EnemyMoves/b6Attack1d"));
             mahitoSliceFrames.Add(Content.Load<Texture2D>("EnemyMoves/b6Attack1e"));
             mahitoSliceFrames.Add(Content.Load<Texture2D>("EnemyMoves/b6Attack1f"));
+            jogoEmberInsect = Content.Load<Texture2D>("EnemyMoves/b7Attack2a");
+            jogoMoltenBarrage = Content.Load<Texture2D>("EnemyMoves/b7Attack1");
+            jogoLava = Content.Load<Texture2D>("EnemyMoves/b7Attack2b");
+            jogoDomainBackground = Content.Load<Texture2D>("EnemyMoves/b7DomainGround");
+            jogoDomainFireball = Content.Load<Texture2D>("EnemyMoves/b7DomainAttack");
 
             for (int i = 1; i < 6; i++)
                 punchAnimation.Add(Content.Load<Texture2D>("charAttacks/punch" + i));
@@ -337,7 +356,7 @@ namespace JJK_Undertale_Final
             playerAttack.AddAttack("cursedSpear", weaponAnimation, 40);
             playerAttack.AddAttack("ratioKnife", weaponAnimation, 65);
             playerAttack.AddAttack("cursedSword", weaponAnimation, 70);
-            playerAttack.AddAttack("mallet", weaponAnimation, 65);
+            playerAttack.AddAttack("mallet", weaponAnimation, 60);
             playerAttack.AddAttack("dragonBone", weaponAnimation, 95);
             playerAttack.AddAttack("splitSoul", weaponAnimation, 100);
             playerAttack.AddAttack("festeringLife", weaponAnimation, 105);
@@ -1152,14 +1171,14 @@ namespace JJK_Undertale_Final
                             stage2Unlock = true;
                             charHealthMax = 100;
                             charCEMax = 100;
-                            CERegen = 20;
+                            CERegen = 15;
                         }
                         else if (battle == Battle.b2 && !stage3Unlock)
                         {
                             stage3Unlock = true;
                             charHealthMax = 150;
                             charCEMax = 150;
-                            CERegen = 30;
+                            CERegen = 20;
                         }
                         else if (battle == Battle.b3 && !stage4Unlock)
                         {
@@ -1172,48 +1191,48 @@ namespace JJK_Undertale_Final
                             stage5Unlock = true;
                             charHealthMax = 250;
                             charCEMax = 250;
-                            CERegen = 40;
+                            CERegen = 25;
                         }
                         else if (battle == Battle.b5 && !stage6Unlock)
                         {
                             stage6Unlock = true;
                             charHealthMax = 300;
                             charCEMax = 300;
-                            CERegen = 50;
+                            CERegen = 30;
                         }
                         else if (battle == Battle.b6 && !stage7Unlock)
                         {
                             stage7Unlock = true;
                             charHealthMax = 350;
                             charCEMax = 350;
-                            CERegen = 60;
+                            CERegen = 35;
                         }
                         else if (battle == Battle.b7 && !stage8Unlock)
                         {
                             stage8Unlock = true;
                             charHealthMax = 400;
                             charCEMax = 400;
-                            CERegen = 70;
+                            CERegen = 40;
                         }
                         else if (battle == Battle.b8 && !stage9Unlock)
                         {
                             stage9Unlock = true;
                             charHealthMax = 450;
                             charCEMax = 450;
-                            CERegen = 80;
+                            CERegen = 45;
                         }
                         else if (battle == Battle.b9 && !stage10Unlock)
                         {
                             stage10Unlock = true;
                             charHealthMax = 500;
                             charCEMax = 500;
-                            CERegen = 90;
+                            CERegen = 50;
                         }
                         else if (battle == Battle.b10)
                         {
                             charHealthMax = 550;
                             charCEMax = 550;
-                            CERegen = 100;
+                            CERegen = 550;
                         }
                         rewardsGenerated = false;
                         rewardsAccepted = false;
@@ -2244,7 +2263,7 @@ namespace JJK_Undertale_Final
                     _spriteBatch.DrawString(titleFont, "You have defeated Kurourushi and got rewards!", new Vector2(190, 35), Color.White);
                 else if (battle == Battle.b6)
                     _spriteBatch.DrawString(titleFont, "You have defeated Mahito and got rewards!", new Vector2(205, 35), Color.White);
-                _spriteBatch.DrawString(titleFont, "Press B/Backspace to accept rewards then START/Space", new Vector2(70, 90), Color.White);
+                _spriteBatch.DrawString(titleFont, "Press A/Enter to accept rewards then START/Space", new Vector2(70, 90), Color.White);
                 DrawRewards();
             }
             else if (screen == Screen.Menu)
@@ -2339,7 +2358,7 @@ namespace JJK_Undertale_Final
             else if (screen == Screen.Lose)
             {
                 _spriteBatch.Draw(backgrounds[11], window, Color.White);
-                _spriteBatch.DrawString(titleFont, "Press START/Space to restart", skipOption, Color.White);
+                _spriteBatch.DrawString(titleFont, "Press START/Space to restart", new Vector2(skipOption.X - 50, skipOption.Y), Color.White);
             }
             if (screen == Screen.Battle || screen == Screen.Select)
             {
@@ -2593,7 +2612,7 @@ namespace JJK_Undertale_Final
         }
         void AddSkillandWeapons()
         {
-            if (BackPressed() && !rewardsAccepted)
+            if (SelectPressed() && !rewardsAccepted)
             {
                 if (skillRarity <= 55)
                 {
@@ -3504,7 +3523,7 @@ namespace JJK_Undertale_Final
                 case "cursedSpear": return 40;
                 case "ratioKnife": return 65;
                 case "cursedSword": return 70;
-                case "mallet": return 65;
+                case "mallet": return 60;
                 case "dragonBone": return 95;
                 case "splitSoul": return 100;
                 case "festeringLife": return 105;
@@ -3615,24 +3634,24 @@ namespace JJK_Undertale_Final
         {
             switch (skill)
             {
-                case "explodingFlesh": return 35;
-                case "strawDoll": return 30;
+                case "explodingFlesh": return 65;
+                case "strawDoll": return 70;
                 case "miracle": return 0;
-                case "ice": return 70;
-                case "blood": return 75;
+                case "ice": return 90;
+                case "blood": return 95;
                 case "projection": return 0;
-                case "ratio": return 80;
+                case "ratio": return 100;
                 case "RCT": return 0;
-                case "curseControl": return 100;
+                case "curseControl": return 130;
                 case "bugArmour": return 0;
-                case "graniteBlast": return 105;
-                case "dismantle": return 150;
-                case "cleave": return 160;
-                case "beastAmber": return 155;
-                case "blue": return 140;
-                case "red": return 180;
-                case "fuga": return 450;
-                case "purple": return 500;
+                case "graniteBlast": return 135;
+                case "dismantle": return 190;
+                case "cleave": return 200;
+                case "beastAmber": return 185;
+                case "blue": return 190;
+                case "red": return 200;
+                case "fuga": return 500;
+                case "purple": return 525;
 
                 default: return 0;
             }
