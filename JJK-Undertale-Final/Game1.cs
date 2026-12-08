@@ -12,6 +12,9 @@ using System.Reflection.Metadata;
 using Microsoft.Xna.Framework.Audio;
 using System.Linq;
 using System.Transactions;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.ComponentModel.DataAnnotations;
+using System.Security.Principal;
 
 namespace JJK_Undertale_Final
 {
@@ -86,7 +89,8 @@ namespace JJK_Undertale_Final
         Texture2D chosoHands, chosoCharge, chosoBeam;
         Texture2D kurourushiRoach, kurourushiSlash, kurourushiEgg;
         Texture2D mahitoRockyGround, mahitoWarningCircle, mahitoRockParticle;
-        Texture2D jogoEmberInsect, jogoLava, jogoMoltenBarrage, jogoDomainFireball, jogoDomainBackground;
+        Texture2D jogoEmberInsect, jogoLava, jogoMoltenBarrage, jogoDomainFireball, jogoDomainGround, jogoDomainActivation;
+        Song jogoDomainSpeak;
 
         int battleSkillIndex = 0;
         bool choosingBattleSkill = false;
@@ -115,7 +119,7 @@ namespace JJK_Undertale_Final
 
         enum B7Attack
         {
-            emberInsect, moltenBarrage, ironMountainCollapse 
+            emberInsect, moltenBarrage, ironMountainCollapse
         }
         B7Attack b7Attack = B7Attack.emberInsect;
         bool b7DomainActive = false;
@@ -124,6 +128,17 @@ namespace JJK_Undertale_Final
         float b7AttackTimer = 0f;
         float b7AttackElapsed = 0f;
         float b7InsectInterval = 2.5f;
+        float b7MoltenInterval = 0.65f;
+        float b7DomainInterval = 0.55f;
+        int b7MaxInsects = 5;
+        Rectangle b7SafeBox;
+        float b7BurnDuration = 0f;
+        float b7BurnTickTimer = 0f;
+        float b7BurnTickInterval = 1f;
+        int b7BurnStacks = 0;
+        int b7MaxBurnStacks = 2;
+        float b7LavaDamageTimer = 0f;
+        float b7LavaDamageInterval = 0.75f;
 
         float b3AttackTimer = 0f;
         float b3AttackInterval = 2.5f;
@@ -336,8 +351,10 @@ namespace JJK_Undertale_Final
             jogoEmberInsect = Content.Load<Texture2D>("EnemyMoves/b7Attack2a");
             jogoMoltenBarrage = Content.Load<Texture2D>("EnemyMoves/b7Attack1");
             jogoLava = Content.Load<Texture2D>("EnemyMoves/b7Attack2b");
-            jogoDomainBackground = Content.Load<Texture2D>("EnemyMoves/b7DomainGround");
+            jogoDomainGround = Content.Load<Texture2D>("EnemyMoves/b7DomainGround");
             jogoDomainFireball = Content.Load<Texture2D>("EnemyMoves/b7DomainAttack");
+            jogoDomainActivation = Content.Load<Texture2D>("EnemyMoves/b7DomainActivation");
+            jogoDomainSpeak = Content.Load<Song>("Sounds/jogoDomainVoice");
 
             for (int i = 1; i < 6; i++)
                 punchAnimation.Add(Content.Load<Texture2D>("charAttacks/punch" + i));
@@ -927,13 +944,129 @@ namespace JJK_Undertale_Final
                         MediaPlayer.IsRepeating = true;
                         MediaPlayer.Play(battleSongs[6]);
                     }
+                    if (invincibilityTime > 0f)
+                        invincibilityTime -= dt;
+
+                    UpdateB7Burn(dt);
+                    if (enemyHealth <= 350 && !b7DomainActive)
+                    {
+                        b7DomainActive = true;
+                        b7DomainTransition = true;
+                        b7TransitionTimer = 6f;
+                        b7Attack = B7Attack.ironMountainCollapse;
+                        ResetB7Attacks();
+                        dodgeTime = 18f;
+                        StartScreenShake(1.5f, 30f);
+                        return;
+                    }
+                    if (b7DomainTransition)
+                    {
+                        MediaPlayer.IsRepeating = false;
+                        MediaPlayer.Play(jogoDomainSpeak);
+                        b7TransitionTimer -= dt;
+                        if (b7TransitionTimer <= 0f)
+                        {
+                            b7DomainTransition = false;
+                            soulSpriteR.X = dodgeBoxR.Center.X - 10;
+                            soulSpriteR.Y = dodgeBoxR.Center.Y - 10;
+                        }
+                        return;
+                    }
                     Vector2 movement = GetMovement();
 
                     soulSpriteR.X += (int)(movement.X * currentSpeed * dt);
                     soulSpriteR.Y += (int)(movement.Y * currentSpeed * dt);
+                    Rectangle soulHitbox = new Rectangle(soulSpriteR.X + 4, soulSpriteR.Y + 1, 12, 18);
+                    Vector2 soulPosition = new Vector2(soulHitbox.Center.X, soulHitbox.Center.Y);
 
+                    b7AttackElapsed += dt;
+                    b7AttackTimer += dt;
+                    b7LavaDamageTimer -= dt;
+
+                    if (!b7DomainActive)
+                    {
+                        if (b7Attack == B7Attack.emberInsect)
+                        {
+                            if (b7AttackTimer >= b7InsectInterval)
+                            {
+                                SpawnB7Projectiles1();
+                                b7AttackTimer -= b7InsectInterval;
+                            }
+                        }
+                        else if (b7Attack == B7Attack.moltenBarrage)
+                        {
+                            float interval = b7AttackElapsed > 10f ? 0.4f : b7MoltenInterval;
+                            if (b7AttackTimer >= interval)
+                            {
+                                SpawnB7Projectiles2();
+                                b7AttackTimer -= interval;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        UpdateB7DomainWalls();
+                        float intensity = 1f + (350f - enemyHealth) / 350 * 0.65f;
+                        float interval = b7DomainInterval / intensity;
+
+                        if (b7AttackElapsed >= 12f)
+                            interval *= 0.7f;
+
+                        if (b7AttackTimer >= interval)
+                        {
+                            SpawnB7Projectiles3();
+                            b7AttackTimer -= interval;
+                        }
+                        if (!b7SafeBox.Contains(soulHitbox))
+                        {
+                            if (b7LavaDamageTimer <= 0f && invincibilityTime <= 0f)
+                            {
+                                hitSound.Play();
+                                TakeDamage(12);
+                                ApplyB7Burn();
+                                b7LavaDamageTimer = b7LavaDamageInterval;
+                            }
+                        }
+                    }
+                    List<b7Projectile> newLava = new List<b7Projectile>();
+                    for (int i = b7Projectiles.Count - 1; i >= 0; i--)
+                    {
+                        b7Projectile projectile = b7Projectiles[i];
+                        projectile.Update(gameTime, soulPosition);
+
+                        if (projectile._isFinished)
+                        {
+                            b7Projectiles.RemoveAt(i);
+                            continue;
+                        }
+                        if (projectile._leaveLava)
+                            newLava.Add(new b7Projectile(projectile._position, jogoLava, dodgeBoxR));
+                        if (projectile.Collides(soulHitbox) && invincibilityTime <= 0f)
+                        {
+                            if (projectile.IsLava)
+                            {
+                                if (b7LavaDamageTimer <= 0f)
+                                {
+                                    hitSound.Play();
+                                    TakeDamage(projectile.Damage);
+                                    ApplyB7Burn();
+                                    b7LavaDamageTimer = b7LavaDamageInterval;
+                                }
+                            }
+                            else
+                            {
+                                hitSound.Play();
+                                TakeDamage(projectile.Damage);
+                                ApplyB7Burn();
+                                if (projectile._type == b7Projectile.AttackType.MoltenBarrage || projectile._type == b7Projectile.AttackType.DomainFireball)
+                                    b7Projectiles.RemoveAt(i);
+                            }
+                        }
+                    }
                     soulSpriteR.X = Math.Clamp(soulSpriteR.X, dodgeBoxR.Left, dodgeBoxR.Right - 20);
                     soulSpriteR.Y = Math.Clamp(soulSpriteR.Y, dodgeBoxR.Top, dodgeBoxR.Bottom - 20);
+
+                    b7Projectiles.AddRange(newLava);
 
                     dodgeTime -= dt;
                     if (charHealth <= 0)
@@ -944,6 +1077,12 @@ namespace JJK_Undertale_Final
                     {
                         EndTurn();
                         dodgePhase = false;
+                        if (!b7DomainActive)
+                        {
+                            if (b7Attack == B7Attack.emberInsect)
+                                b7Attack = B7Attack.moltenBarrage;
+                            else b7Attack = B7Attack.emberInsect;
+                        }
                         screen = Screen.Select;
                         titleTime = 0f;
                     }
@@ -1044,6 +1183,21 @@ namespace JJK_Undertale_Final
             else if (screen == Screen.Select)
             {
                 particleEngine.Enabled = false;
+                if (battle == Battle.b7)
+                {
+                    float burnDt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+                    if (invincibilityTime > 0f)
+                        invincibilityTime -= burnDt;
+                    UpdateB7Burn(burnDt);
+                    if (charHealth <= 0)
+                    {
+                        ResetB7Attacks();
+                        playerAttack.Reset();
+                        screen = Screen.Lose;
+                        return;
+                    }
+                }
 
                 if (!playerAttack.IsAttacking && !choosingBattleSkill && RightPressed())
                 {
@@ -1847,11 +2001,28 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(enemyHBarR.X, enemyHBarR.Y, enemyBarWidth, enemyHBarR.Height), Color.Red);
                     _spriteBatch.Draw(enemyHBarT, enemyHR, Color.White);
                     _spriteBatch.DrawString(titleFont, "HP: " + enemyHealth + "/" + enemyHealthMax, new Vector2(50, 35), Color.White);
-                    _spriteBatch.Draw(dodgeBoxInside, dodgeBoxR, Color.White);
-                    _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
-
+                    if (b7DomainActive)
+                    {
+                        DrawB7DomainLava();
+                        _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.DarkRed);
+                    }
+                    else
+                    {
+                        _spriteBatch.Draw(dodgeBoxInside, dodgeBoxR, Color.White);
+                        _spriteBatch.Draw(dodgeBoxT, dodgeBoxR, Color.White * titleO);
+                    }
+                    foreach (b7Projectile projectile in b7Projectiles)
+                        projectile.DrawGround(_spriteBatch);
+                    foreach (b7Projectile projectile in b7Projectiles)
+                        projectile.Draw(_spriteBatch, barTexture);
+                    Color soulColor = Color.White;
+                    if (b7BurnDuration > 0f)
+                    {
+                        float pulse = 0.5f + 0.5f * (float)Math.Sin(b7BurnDuration * 18f);
+                        soulColor = Color.Lerp(Color.White, Color.OrangeRed, pulse);
+                    }
                     if (invincibilityTime <= 0f || (int)(invincibilityTime * 10) % 2 == 0)
-                        _spriteBatch.Draw(soulSpirteT, new Rectangle(soulSpriteR.X, soulSpriteR.Y, 20, 20), Color.White);
+                        _spriteBatch.Draw(soulSpirteT, new Rectangle(soulSpriteR.X, soulSpriteR.Y, 20, 20), soulColor);
                     _spriteBatch.Draw(emptyBox, healthBox, Color.White);
                     _spriteBatch.Draw(barTexture, charHBarR, Color.DarkRed);
                     int playerBarWidth = (int)(charHBarR.Width * ((float)charHealth / charHealthMax));
@@ -1859,6 +2030,19 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
                     _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
                     _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    if (b7DomainTransition)
+                    {
+                        float fade = MathHelper.Clamp(b7TransitionTimer / 3f, 0f, 1f);
+                        _spriteBatch.Draw(jogoDomainActivation, window, Color.White * fade);
+                        _spriteBatch.Draw(barTexture, window, Color.Black * (0.3f + fade * 0.4f));
+                        string domainText = "DOMAIN EXPANSION";
+                        string domainName = "COFFIN OF THE IRON MOUNTAIN";
+                        Vector2 textSize = titleFont.MeasureString(domainText);
+                        Vector2 nameSize = stagesFont.MeasureString(domainName);
+
+                        _spriteBatch.DrawString(titleFont, domainText, new Vector2(window.Center.X - textSize.X / 2f, 390), Color.OrangeRed);
+                        _spriteBatch.DrawString(stagesFont, domainName, new Vector2(window.Center.X - nameSize.X / 2f, 460), Color.Orange);
+                    }
                 }
                 else if (battle == Battle.b8)
                 {
@@ -2592,6 +2776,192 @@ namespace JJK_Undertale_Final
                     b6Projectiles.Add(new b6Projectile(secondTarget, mahitoRockyGround, mahitoWarningCircle, dodgeBoxR));
             }
         }
+        void SpawnB7Projectiles1()
+        {
+            int insectCount = 0;
+            foreach (b7Projectile projectile in b7Projectiles)
+            {
+                if (projectile._type == b7Projectile.AttackType.EmberInsect)
+                    insectCount++;
+            }
+            if (insectCount >= b7MaxInsects)
+                return;
+            Vector2 position = GetB7EdgePosition();
+            Vector2 soulPosition = new Vector2(soulSpriteR.X + 10, soulSpriteR.Y + 10);
+            if (Vector2.Distance(position, soulPosition) < 150f)
+            {
+                if (soulPosition.X > dodgeBoxR.Center.X)
+                    position.X = dodgeBoxR.Left + 20;
+                else
+                    position.X = dodgeBoxR.Right + 20;
+            }
+            Vector2 direction = soulPosition - position;
+
+            if (direction.LengthSquared() > 0.001f)
+                direction.Normalize();
+            else
+                direction = Vector2.UnitX;
+
+            b7Projectiles.Add(new b7Projectile(position, direction, jogoEmberInsect, dodgeBoxR));
+        }
+        Vector2 GetB7EdgePosition()
+        {
+            int side = random.Next(4);
+
+            if (side == 0)
+                return new Vector2(dodgeBoxR.Left + 20, random.Next(dodgeBoxR.Top + 20, dodgeBoxR.Bottom - 20));
+            if (side == 1)
+                return new Vector2(dodgeBoxR.Right + 20, random.Next(dodgeBoxR.Top + 20, dodgeBoxR.Bottom - 20));
+            if (side == 2)
+                return new Vector2(random.Next(dodgeBoxR.Left + 20, dodgeBoxR.Right - 20), dodgeBoxR.Bottom - 20);
+            return new Vector2(random.Next(dodgeBoxR.Left + 20, dodgeBoxR.Right - 20), dodgeBoxR.Bottom - 20);
+        }
+        void SpawnB7Projectiles2()
+        {
+            int projectileCount = b7AttackElapsed >= 10f ? 4 : 3;
+            int lanes = 8;
+            float laneWidth = (float)dodgeBoxR.Width / lanes;
+            List<int> usedLanes = new List<int>();
+            for (int i = 0; i < projectileCount; i++)
+            {
+                int lane;
+                do
+                    lane = random.Next(lanes);
+                while (usedLanes.Contains(lane));
+                usedLanes.Add(lane);
+
+                float x = dodgeBoxR.Left + laneWidth * lane + laneWidth / 2f;
+                Vector2 position = new Vector2(x, dodgeBoxR.Top - 40);
+                Vector2 direction = Vector2.UnitY;
+                float speed = random.Next(330, 470);
+
+                if (b7AttackElapsed >= 10f)
+                    speed *= 1.2f;
+
+                b7Projectiles.Add(new b7Projectile(position, direction, jogoMoltenBarrage, dodgeBoxR, speed, false));
+            }
+        }
+        void UpdateB7DomainWalls()
+        {
+            float progress = MathHelper.Clamp(b7AttackElapsed / 18f, 0f, 1f);
+            float intensity = MathHelper.Clamp((350f - enemyHealth) / 350f, 0f, 1f);
+
+            float width = MathHelper.Lerp(dodgeBoxR.Width - 50f, dodgeBoxR.Width * 0.38f, progress);
+            float height = MathHelper.Lerp(dodgeBoxR.Height - 30f, dodgeBoxR.Height * 0.42f, progress);
+
+            width += (float)Math.Sin(b7AttackElapsed * 1.8f) * 45f;
+            height += (float)Math.Sin(b7AttackElapsed * 2.2f) * 25f;
+
+            width -= intensity * 60f;
+            height -= intensity * 20f;
+
+            width = MathHelper.Clamp(width, 180f, dodgeBoxR.Width);
+            height = MathHelper.Clamp(height, 100f, dodgeBoxR.Height);
+
+            float centerX = dodgeBoxR.Center.X + (float)Math.Sin(b7AttackElapsed * 1.1f) * (60f + 80f * progress);
+            float centerY = dodgeBoxR.Center.Y + (float)Math.Cos(b7AttackElapsed * 1.4f) * (20f + 35f * progress);
+            float x = centerX - width / 2f;
+            float y = centerY - height / 2f;
+            x = MathHelper.Clamp(x, dodgeBoxR.Left, dodgeBoxR.Right - width);
+            y = MathHelper.Clamp(y, dodgeBoxR.Top, dodgeBoxR.Bottom - height);
+
+            b7SafeBox = new Rectangle((int)x, (int)y, (int)width, (int)height);
+        }
+        void SpawnB7Projectiles3()
+        {
+            Vector2 position = GetB7EdgePosition();
+            Vector2 soulPosition = new Vector2(soulSpriteR.X + 10, soulSpriteR.Y + 10);
+
+            if (Vector2.Distance(position, soulPosition) < 120f)
+            {
+                if (soulPosition.X > dodgeBoxR.Center.X)
+                    position.X = dodgeBoxR.Left + 20;
+                else
+                    position.X = dodgeBoxR.Right - 20;
+            }
+            Vector2 direction = soulPosition - position;
+            if (direction.LengthSquared() > 0.001f)
+                direction.Normalize();
+            else
+                direction = Vector2.UnitX;
+
+            float angle = (float)Math.Atan2(direction.Y, direction.X);
+            float intensity = 1f + (350f - enemyHealth) / 350f * 0.65f;
+            float speed = 280f * intensity;
+
+            b7Projectiles.Add(new b7Projectile(position, direction, jogoDomainFireball, dodgeBoxR, speed, true));
+            if (b7AttackElapsed >= 5f)
+            {
+                for (int i = -1; i <= 1; i += 2)
+                {
+                    float spreadAngle = angle + i * 0.32f;
+                    Vector2 spreadDirection = new Vector2((float)Math.Cos(spreadAngle), (float)Math.Sin(spreadAngle));
+                    b7Projectiles.Add(new b7Projectile(position, spreadDirection, jogoDomainFireball, dodgeBoxR, speed * 0.85f, true));
+                }
+            }
+            if (b7AttackElapsed >= 12f)
+            {
+                Vector2 moltenPosition = new Vector2(random.Next(dodgeBoxR.Left + 25, dodgeBoxR.Right - 25), dodgeBoxR.Top - 40);
+                b7Projectiles.Add(new b7Projectile(moltenPosition, Vector2.UnitY, jogoMoltenBarrage, dodgeBoxR, 380f * intensity, false));
+            }
+        }
+        void ApplyB7Burn()
+        {
+            if (b7BurnDuration <= 0f)
+                b7BurnTickTimer = 0f;
+            b7BurnStacks = Math.Min(b7BurnStacks + 1, b7MaxBurnStacks);
+            b7BurnDuration = b7DomainActive ? 6f : 5f;
+        }
+        void UpdateB7Burn(float dt)
+        {
+            if (b7BurnDuration <= 0f)
+                return;
+
+            float elapsed = Math.Min(dt, b7BurnDuration);
+            b7BurnDuration -= elapsed;
+            b7BurnTickTimer += elapsed;
+
+            while (b7BurnTickTimer >= b7BurnTickInterval)
+            {
+                b7BurnTickTimer -= b7BurnTickInterval;
+
+                int damagePerTick = b7DomainActive ? 3 : 2;
+                int totalDamage = damagePerTick * b7BurnStacks;
+
+                TakeDamage(totalDamage);
+            }
+
+            if (b7BurnDuration <= 0f)
+            {
+                b7BurnDuration = 0f;
+                b7BurnStacks = 0;
+                b7BurnTickTimer = 0f;
+            }
+        }
+        void DrawB7DomainLava()
+        {
+            Rectangle topLava = new Rectangle(dodgeBoxR.Left, dodgeBoxR.Top, dodgeBoxR.Width, Math.Max(0, dodgeBoxR.Top - b7SafeBox.Top));
+            Rectangle bottomLava = new Rectangle(dodgeBoxR.Left, b7SafeBox.Bottom, dodgeBoxR.Width, Math.Max(0, dodgeBoxR.Bottom - b7SafeBox.Bottom));
+            Rectangle leftLava = new Rectangle(dodgeBoxR.Left, b7SafeBox.Top, Math.Max(0, b7SafeBox.Left - dodgeBoxR.Left), b7SafeBox.Height);
+            Rectangle rightLava = new Rectangle(b7SafeBox.Right, b7SafeBox.Top, Math.Max(0, dodgeBoxR.Right - b7SafeBox.Right), b7SafeBox.Height);
+
+            DrawB7LavaRegion(topLava);
+            DrawB7LavaRegion(bottomLava);
+            DrawB7LavaRegion(leftLava);
+            DrawB7LavaRegion(rightLava);
+
+            _spriteBatch.Draw(dodgeBoxInside, b7SafeBox, Color.White);
+            _spriteBatch.Draw(dodgeBoxT, b7SafeBox, Color.OrangeRed);
+        }
+        void DrawB7LavaRegion(Rectangle region)
+        {
+            if (region.Width <= 0 || region.Height <= 0)
+                return;
+            _spriteBatch.Draw(barTexture, region, Color.DarkRed);
+            float pulse = 0.65f + 0.25f * (float)Math.Sin(b7AttackElapsed * 6f);
+
+            _spriteBatch.Draw(jogoDomainGround, region, Color.White * pulse);
+        }
         void ResetB5Attacks()
         {
             b5Projectiles.Clear();
@@ -2609,6 +2979,30 @@ namespace JJK_Undertale_Final
             particleEngine.Enabled = false;
             mahitoParticleEngine.Enabled = false;
             particleTime = 0f;
+        }
+        void ResetB7Attacks()
+        {
+            b7Projectiles.Clear();
+            b7AttackTimer = 1.5f;
+            b7AttackElapsed = 0f;
+            b7LavaDamageTimer = 0f;
+            b7SafeBox = dodgeBoxR;
+        }
+        void ResetB7Battle()
+        {
+            ResetB7Attacks();
+
+            b7Attack = B7Attack.emberInsect;
+            b7DomainActive = false;
+            b7DomainTransition = false;
+            b7TransitionTimer = 0f;
+
+            b7BurnDuration = 0f;
+            b7BurnTickTimer = 0f;
+            b7BurnTickInterval = 1f;
+            b7BurnStacks = 0;
+
+            b7LavaDamageTimer = 0f;
         }
         void AddSkillandWeapons()
         {
@@ -3394,6 +3788,8 @@ namespace JJK_Undertale_Final
             b4Projectiles.Clear();
             ResetB5Attacks();
             ResetB6Attacks();
+            ResetB7Attacks();
+            ResetB7Battle();
 
             b2AttackTime = 0f;
             b2AttackAngle = 0f;
@@ -3825,6 +4221,7 @@ namespace JJK_Undertale_Final
             miracleTurns = 0;
 
             invincibilityTime = 0f;
+            ResetB7Battle();
         }
         private void DrawCursedEnergy()
         {
@@ -3849,7 +4246,19 @@ namespace JJK_Undertale_Final
                 y += 40;
             }
             if (miracleTurns > 0)
+            {
                 _spriteBatch.DrawString(stagesFont, "Miracle: " + miracleTurns + " turns", new Vector2(50, y), Color.Violet);
+                y += 40;
+            }
+            if (battle == Battle.b7 && b7BurnDuration > 0f)
+            {
+                int damagePerTick = (b7DomainActive ? 3 : 2) * b7BurnStacks;
+                _spriteBatch.DrawString(stagesFont, "BURNING x" + b7BurnStacks, new Vector2(50, y), Color.OrangeRed);
+                y += 40;
+                _spriteBatch.DrawString(stagesFont, "-" + damagePerTick + "HP/sec", new Vector2(50, y), Color.Orange);
+                y += 40;
+                _spriteBatch.DrawString(stagesFont, b7BurnDuration.ToString("0.0") + "s", new Vector2(50, y), Color.Yellow);
+            }
         }
         private void StartScreenShake(float duration, float intensity)
         {
@@ -3874,7 +4283,7 @@ namespace JJK_Undertale_Final
         }
         bool BackPressed()
         {
-            return (gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released) || (keyboardCurrent.IsKeyDown(Keys.Back)  && keyboardOld.IsKeyUp(Keys.Back));
+            return (gamePadCurrent.Buttons.A == ButtonState.Pressed && gamePadOld.Buttons.A == ButtonState.Released) || (keyboardCurrent.IsKeyDown(Keys.Back) && keyboardOld.IsKeyUp(Keys.Back));
         }
         bool StartPressed()
         {
@@ -3890,7 +4299,7 @@ namespace JJK_Undertale_Final
         }
         bool UpPressed()
         {
-            return (gamePadCurrent.ThumbSticks.Left.Y > 0.5f  && gamePadOld.ThumbSticks.Left.Y <= 0.5f) || (keyboardCurrent.IsKeyDown(Keys.W) && keyboardOld.IsKeyUp(Keys.W)) || (keyboardCurrent.IsKeyDown(Keys.Up) && keyboardOld.IsKeyUp(Keys.Up));
+            return (gamePadCurrent.ThumbSticks.Left.Y > 0.5f && gamePadOld.ThumbSticks.Left.Y <= 0.5f) || (keyboardCurrent.IsKeyDown(Keys.W) && keyboardOld.IsKeyUp(Keys.W)) || (keyboardCurrent.IsKeyDown(Keys.Up) && keyboardOld.IsKeyUp(Keys.Up));
         }
         bool DownPressed()
         {

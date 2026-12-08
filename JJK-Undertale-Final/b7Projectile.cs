@@ -69,7 +69,7 @@ namespace JJK_Undertale_Final
 
             _radius = 17f;
             _speed = _insectSpeed;
-            _roation = (float)Math.Atan2(direction.X, direction.Y);
+            _roation = (float)Math.Atan2(direction.Y, direction.X);
         }
         public b7Projectile(Vector2 position, Texture2D texture, Rectangle dodgeBox)
         {
