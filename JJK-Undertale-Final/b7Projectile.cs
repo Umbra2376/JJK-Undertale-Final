@@ -42,9 +42,6 @@ namespace JJK_Undertale_Final
         private float _insectSpeed = 165f;
         private float _insectTurnSpeed = 3f;
         private float _insectDuration = 15f;
-
-        private float _moltenWarningTime = 0.55f;
-
         public int Damage
         {
             get
@@ -89,7 +86,7 @@ namespace JJK_Undertale_Final
             _dodgeBox = dodgeBox;
             _speed = speed;
 
-            _radius = domainFireball ? 13f : 18f;
+            _radius = domainFireball ? 10f : 16f;
             _roation = (float)Math.Atan2(direction.Y, direction.X);
         }
         public void Update(GameTime gameTime, Vector2 soulPosition)
@@ -140,8 +137,6 @@ namespace JJK_Undertale_Final
         }
         private void UpdateMoltenBarrage(float dt)
         {
-            if (_timer < _moltenWarningTime)
-                return;
             _position += _direction * _speed * dt;
             if (_position.Y > _dodgeBox.Bottom + 80)
                 _isFinished = true;
@@ -161,17 +156,12 @@ namespace JJK_Undertale_Final
             {
                 if (_isFinished)
                     return Rectangle.Empty;
-
-                if (_type == AttackType.MoltenBarrage && _timer < _moltenWarningTime)
-                    return Rectangle.Empty;
                 return new Rectangle((int)(_position.X - _radius), (int)(_position.Y - _radius), (int)(_radius * 2), (int)(_radius * 2));
             }
         }
         public bool Collides(Rectangle soulHitbox)
         {
             if (_isFinished)
-                return false;
-            if (_type == AttackType.MoltenBarrage && _timer < _moltenWarningTime)
                 return false;
 
             float closestX = MathHelper.Clamp(_position.X, soulHitbox.Left, soulHitbox.Right);
@@ -197,7 +187,7 @@ namespace JJK_Undertale_Final
             if (_type == AttackType.EmberInsect)
                 DrawEmberInsect(spriteBatch);
             else if (_type == AttackType.MoltenBarrage)
-                DrawMoltenBarrage(spriteBatch, warningTexture);
+                DrawMoltenBarrage(spriteBatch);
             else if (_type == AttackType.DomainFireball)
                 DrawDomainFireball(spriteBatch);
         }
@@ -208,16 +198,8 @@ namespace JJK_Undertale_Final
 
             spriteBatch.Draw(_texture, _position, null, Color.White, _roation + MathHelper.PiOver2, origin, scale, SpriteEffects.None, 0f);
         }
-        private void DrawMoltenBarrage(SpriteBatch spriteBatch, Texture2D warningTexture)
+        private void DrawMoltenBarrage(SpriteBatch spriteBatch)
         {
-            if (_timer < _moltenWarningTime)
-            {
-                float pulse = 0.3f + 0.25f * (float)Math.Sin(_timer * 35f);
-                Rectangle warningR = new Rectangle((int)_position.X - 20, _dodgeBox.Top, 40, _dodgeBox.Height);
-
-                spriteBatch.Draw(warningTexture, warningR, Color.OrangeRed * pulse);
-                return;
-            }
             spriteBatch.Draw(_texture, new Rectangle((int)_position.X - 20, (int)_position.Y - 50, 40, 70), Color.White);
         }
         private void DrawDomainFireball(SpriteBatch spriteBatch)

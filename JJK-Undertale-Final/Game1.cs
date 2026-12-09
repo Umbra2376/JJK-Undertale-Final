@@ -127,9 +127,9 @@ namespace JJK_Undertale_Final
         float b7TransitionTimer = 0f;
         float b7AttackTimer = 0f;
         float b7AttackElapsed = 0f;
-        float b7InsectInterval = 2.5f;
-        float b7MoltenInterval = 0.65f;
-        float b7DomainInterval = 0.55f;
+        float b7InsectInterval = 2f;
+        float b7MoltenInterval = 0.45f;
+        float b7DomainInterval = 0.5f;
         int b7MaxInsects = 5;
         Rectangle b7SafeBox;
         float b7BurnDuration = 0f;
@@ -138,7 +138,7 @@ namespace JJK_Undertale_Final
         int b7BurnStacks = 0;
         int b7MaxBurnStacks = 2;
         float b7LavaDamageTimer = 0f;
-        float b7LavaDamageInterval = 0.75f;
+        float b7LavaDamageInterval = 1.25f;
 
         float b3AttackTimer = 0f;
         float b3AttackInterval = 2.5f;
@@ -939,7 +939,7 @@ namespace JJK_Undertale_Final
                 }
                 else if (battle == Battle.b7 && dodgePhase)
                 {
-                    if (MediaPlayer.State != MediaState.Playing)
+                    if (MediaPlayer.State != MediaState.Playing && !b7DomainTransition)
                     {
                         MediaPlayer.IsRepeating = true;
                         MediaPlayer.Play(battleSongs[6]);
@@ -956,19 +956,30 @@ namespace JJK_Undertale_Final
                         b7Attack = B7Attack.ironMountainCollapse;
                         ResetB7Attacks();
                         dodgeTime = 18f;
+                        b7BurnDuration = 0f;
+                        b7BurnStacks = 0;
+                        b7BurnTickTimer = 0f;
+
+                        MediaPlayer.Stop();
+                        MediaPlayer.IsRepeating = false;
+                        MediaPlayer.Play(jogoDomainSpeak);
+
                         StartScreenShake(1.5f, 30f);
                         return;
                     }
                     if (b7DomainTransition)
                     {
-                        MediaPlayer.IsRepeating = false;
-                        MediaPlayer.Play(jogoDomainSpeak);
                         b7TransitionTimer -= dt;
                         if (b7TransitionTimer <= 0f)
                         {
                             b7DomainTransition = false;
                             soulSpriteR.X = dodgeBoxR.Center.X - 10;
                             soulSpriteR.Y = dodgeBoxR.Center.Y - 10;
+                            invincibilityTime = 1.5f;
+
+                            MediaPlayer.Stop();
+                            MediaPlayer.IsRepeating = true;
+                            MediaPlayer.Play(battleSongs[6]);
                         }
                         return;
                     }
@@ -995,7 +1006,7 @@ namespace JJK_Undertale_Final
                         }
                         else if (b7Attack == B7Attack.moltenBarrage)
                         {
-                            float interval = b7AttackElapsed > 10f ? 0.4f : b7MoltenInterval;
+                            float interval = b7AttackElapsed > 10f ? 0.7f : b7MoltenInterval;
                             if (b7AttackTimer >= interval)
                             {
                                 SpawnB7Projectiles2();
@@ -1006,12 +1017,11 @@ namespace JJK_Undertale_Final
                     else
                     {
                         UpdateB7DomainWalls();
-                        float intensity = 1f + (350f - enemyHealth) / 350 * 0.65f;
-                        float interval = b7DomainInterval / intensity;
+                        float intensity = MathHelper.Clamp((350f - enemyHealth) / 350f, 0f, 1f);
+                        float interval = b7DomainInterval - intensity * 0.25f;
 
                         if (b7AttackElapsed >= 12f)
-                            interval *= 0.7f;
-
+                            interval *= 0.9f;
                         if (b7AttackTimer >= interval)
                         {
                             SpawnB7Projectiles3();
@@ -1022,7 +1032,7 @@ namespace JJK_Undertale_Final
                             if (b7LavaDamageTimer <= 0f && invincibilityTime <= 0f)
                             {
                                 hitSound.Play();
-                                TakeDamage(12);
+                                TakeDamage(6);
                                 ApplyB7Burn();
                                 b7LavaDamageTimer = b7LavaDamageInterval;
                             }
@@ -1410,6 +1420,8 @@ namespace JJK_Undertale_Final
                         b3Projectiles.Clear();
                         b4Projectiles.Clear();
                         ResetB5Attacks();
+                        ResetB6Attacks();
+                        ResetB7Attacks();
 
                         b2AttackTime = 0f;
                         b2AttackAngle = 0f;
@@ -1860,6 +1872,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
                     _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
                     _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b2)
                 {
@@ -1887,6 +1901,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
                     _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
                     _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b3)
                 {
@@ -1911,6 +1927,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
                     _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
                     _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b4)
                 {
@@ -1935,6 +1953,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
                     _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
                     _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b5)
                 {
@@ -1959,6 +1979,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
                     _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
                     _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b6)
                 {
@@ -1990,6 +2012,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
                     _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
                     _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b7)
                 {
@@ -2030,6 +2054,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
                     _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
                     _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                     if (b7DomainTransition)
                     {
                         float fade = MathHelper.Clamp(b7TransitionTimer / 3f, 0f, 1f);
@@ -2066,6 +2092,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
                     _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
                     _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b9)
                 {
@@ -2089,6 +2117,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
                     _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
                     _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b10)
                 {
@@ -2115,6 +2145,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(barTexture, new Rectangle(charHBarR.X, charHBarR.Y, playerBarWidth, charHBarR.Height), Color.Green);
                     _spriteBatch.DrawString(titleFont, "HP: " + charHealth + "/" + charHealthMax, new Vector2(50, 800), Color.White);
                     _spriteBatch.Draw(charHBarT, charHR, Color.White);
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
             }
             else if (screen == Screen.Select)
@@ -2149,6 +2181,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b2)
                 {
@@ -2180,6 +2214,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b3)
                 {
@@ -2211,6 +2247,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b4)
                 {
@@ -2242,6 +2280,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b5)
                 {
@@ -2273,6 +2313,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b6)
                 {
@@ -2304,6 +2346,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b7)
                 {
@@ -2335,6 +2379,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b8)
                 {
@@ -2366,6 +2412,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b9)
                 {
@@ -2397,6 +2445,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
                 else if (battle == Battle.b10)
                 {
@@ -2431,6 +2481,8 @@ namespace JJK_Undertale_Final
                         _spriteBatch.Draw(menuOptions[13], weaponOptionR, Color.White * 0.3f);
                     playerAttack.Draw(_spriteBatch);
                     DrawBattleSkillSelector();
+                    DrawCursedEnergy();
+                    DrawActiveEffects();
                 }
             }
             else if (screen == Screen.BattleRewards)
@@ -2543,11 +2595,6 @@ namespace JJK_Undertale_Final
             {
                 _spriteBatch.Draw(backgrounds[11], window, Color.White);
                 _spriteBatch.DrawString(titleFont, "Press START/Space to restart", new Vector2(skipOption.X - 50, skipOption.Y), Color.White);
-            }
-            if (screen == Screen.Battle || screen == Screen.Select)
-            {
-                DrawCursedEnergy();
-                DrawActiveEffects();
             }
             _spriteBatch.End();
             base.Draw(gameTime);
@@ -2807,37 +2854,38 @@ namespace JJK_Undertale_Final
         Vector2 GetB7EdgePosition()
         {
             int side = random.Next(4);
-
             if (side == 0)
-                return new Vector2(dodgeBoxR.Left + 20, random.Next(dodgeBoxR.Top + 20, dodgeBoxR.Bottom - 20));
+                return new Vector2(dodgeBoxR.Left - 30, random.Next(dodgeBoxR.Top + 20, dodgeBoxR.Bottom - 20));
+
             if (side == 1)
-                return new Vector2(dodgeBoxR.Right + 20, random.Next(dodgeBoxR.Top + 20, dodgeBoxR.Bottom - 20));
+                return new Vector2(dodgeBoxR.Right + 30, random.Next(dodgeBoxR.Top + 20, dodgeBoxR.Bottom - 20));
             if (side == 2)
-                return new Vector2(random.Next(dodgeBoxR.Left + 20, dodgeBoxR.Right - 20), dodgeBoxR.Bottom - 20);
-            return new Vector2(random.Next(dodgeBoxR.Left + 20, dodgeBoxR.Right - 20), dodgeBoxR.Bottom - 20);
+                return new Vector2(random.Next(dodgeBoxR.Left + 20, dodgeBoxR.Right - 20), dodgeBoxR.Top - 30);
+            return new Vector2(random.Next(dodgeBoxR.Left + 20, dodgeBoxR.Right - 20), dodgeBoxR.Bottom + 30);
         }
         void SpawnB7Projectiles2()
         {
-            int projectileCount = b7AttackElapsed >= 10f ? 4 : 3;
-            int lanes = 8;
+            int projectileCount = b7AttackElapsed >= 18f ? 3 : 2;
+            int lanes = 20;
             float laneWidth = (float)dodgeBoxR.Width / lanes;
             List<int> usedLanes = new List<int>();
             for (int i = 0; i < projectileCount; i++)
             {
                 int lane;
                 do
+                {
                     lane = random.Next(lanes);
+                }
                 while (usedLanes.Contains(lane));
                 usedLanes.Add(lane);
-
                 float x = dodgeBoxR.Left + laneWidth * lane + laneWidth / 2f;
-                Vector2 position = new Vector2(x, dodgeBoxR.Top - 40);
+
+                Vector2 position = new Vector2(x, dodgeBoxR.Top - 60);
                 Vector2 direction = Vector2.UnitY;
-                float speed = random.Next(330, 470);
+                float speed = random.Next(300, 500);
 
                 if (b7AttackElapsed >= 10f)
-                    speed *= 1.2f;
-
+                    speed *= 1.1f;
                 b7Projectiles.Add(new b7Projectile(position, direction, jogoMoltenBarrage, dodgeBoxR, speed, false));
             }
         }
@@ -2869,40 +2917,38 @@ namespace JJK_Undertale_Final
         }
         void SpawnB7Projectiles3()
         {
-            Vector2 position = GetB7EdgePosition();
             Vector2 soulPosition = new Vector2(soulSpriteR.X + 10, soulSpriteR.Y + 10);
+            Vector2 position = GetB7EdgePosition();
 
-            if (Vector2.Distance(position, soulPosition) < 120f)
+            for (int i = 0; i < 10; i++)
             {
-                if (soulPosition.X > dodgeBoxR.Center.X)
-                    position.X = dodgeBoxR.Left + 20;
-                else
-                    position.X = dodgeBoxR.Right - 20;
+                if (Vector2.Distance(position, soulPosition) >= 180f)
+                    break;
+                position = GetB7EdgePosition();
             }
+            if (Vector2.Distance(position, soulPosition) < 180f)
+                position.X = soulPosition.X > dodgeBoxR.Center.X ? dodgeBoxR.Left - 30 : dodgeBoxR.Right + 30;
+
             Vector2 direction = soulPosition - position;
             if (direction.LengthSquared() > 0.001f)
                 direction.Normalize();
             else
                 direction = Vector2.UnitX;
 
+            float intensity = MathHelper.Clamp((350f - enemyHealth) / 350f, 0f, 1f);
+            float speed = 200f + intensity * 40f;
             float angle = (float)Math.Atan2(direction.Y, direction.X);
-            float intensity = 1f + (350f - enemyHealth) / 350f * 0.65f;
-            float speed = 280f * intensity;
 
-            b7Projectiles.Add(new b7Projectile(position, direction, jogoDomainFireball, dodgeBoxR, speed, true));
-            if (b7AttackElapsed >= 5f)
+            if (b7AttackElapsed < 8f)
+                b7Projectiles.Add(new b7Projectile(position, direction, jogoDomainFireball, dodgeBoxR, speed, true));
+            else
             {
                 for (int i = -1; i <= 1; i += 2)
                 {
-                    float spreadAngle = angle + i * 0.32f;
+                    float spreadAngle = angle + i * 0.35f;
                     Vector2 spreadDirection = new Vector2((float)Math.Cos(spreadAngle), (float)Math.Sin(spreadAngle));
-                    b7Projectiles.Add(new b7Projectile(position, spreadDirection, jogoDomainFireball, dodgeBoxR, speed * 0.85f, true));
+                    b7Projectiles.Add(new b7Projectile(position, spreadDirection, jogoDomainFireball, dodgeBoxR, speed, true));
                 }
-            }
-            if (b7AttackElapsed >= 12f)
-            {
-                Vector2 moltenPosition = new Vector2(random.Next(dodgeBoxR.Left + 25, dodgeBoxR.Right - 25), dodgeBoxR.Top - 40);
-                b7Projectiles.Add(new b7Projectile(moltenPosition, Vector2.UnitY, jogoMoltenBarrage, dodgeBoxR, 380f * intensity, false));
             }
         }
         void ApplyB7Burn()
@@ -2940,7 +2986,7 @@ namespace JJK_Undertale_Final
         }
         void DrawB7DomainLava()
         {
-            Rectangle topLava = new Rectangle(dodgeBoxR.Left, dodgeBoxR.Top, dodgeBoxR.Width, Math.Max(0, dodgeBoxR.Top - b7SafeBox.Top));
+            Rectangle topLava = new Rectangle(dodgeBoxR.Left, dodgeBoxR.Top, dodgeBoxR.Width, Math.Max(0, b7SafeBox.Top - dodgeBoxR.Top));
             Rectangle bottomLava = new Rectangle(dodgeBoxR.Left, b7SafeBox.Bottom, dodgeBoxR.Width, Math.Max(0, dodgeBoxR.Bottom - b7SafeBox.Bottom));
             Rectangle leftLava = new Rectangle(dodgeBoxR.Left, b7SafeBox.Top, Math.Max(0, b7SafeBox.Left - dodgeBoxR.Left), b7SafeBox.Height);
             Rectangle rightLava = new Rectangle(b7SafeBox.Right, b7SafeBox.Top, Math.Max(0, dodgeBoxR.Right - b7SafeBox.Right), b7SafeBox.Height);
@@ -2983,7 +3029,7 @@ namespace JJK_Undertale_Final
         void ResetB7Attacks()
         {
             b7Projectiles.Clear();
-            b7AttackTimer = 1.5f;
+            b7AttackTimer = 0f;
             b7AttackElapsed = 0f;
             b7LavaDamageTimer = 0f;
             b7SafeBox = dodgeBoxR;
