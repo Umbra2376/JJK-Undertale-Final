@@ -135,8 +135,6 @@ namespace JJK_Undertale_Final
         float b7BurnDuration = 0f;
         float b7BurnTickTimer = 0f;
         float b7BurnTickInterval = 1f;
-        int b7BurnStacks = 0;
-        int b7MaxBurnStacks = 2;
         float b7LavaDamageTimer = 0f;
         float b7LavaDamageInterval = 1.25f;
 
@@ -957,7 +955,6 @@ namespace JJK_Undertale_Final
                         ResetB7Attacks();
                         dodgeTime = 18f;
                         b7BurnDuration = 0f;
-                        b7BurnStacks = 0;
                         b7BurnTickTimer = 0f;
 
                         MediaPlayer.Stop();
@@ -2955,7 +2952,6 @@ namespace JJK_Undertale_Final
         {
             if (b7BurnDuration <= 0f)
                 b7BurnTickTimer = 0f;
-            b7BurnStacks = Math.Min(b7BurnStacks + 1, b7MaxBurnStacks);
             b7BurnDuration = b7DomainActive ? 6f : 5f;
         }
         void UpdateB7Burn(float dt)
@@ -2972,7 +2968,7 @@ namespace JJK_Undertale_Final
                 b7BurnTickTimer -= b7BurnTickInterval;
 
                 int damagePerTick = b7DomainActive ? 3 : 2;
-                int totalDamage = damagePerTick * b7BurnStacks;
+                int totalDamage = damagePerTick;
 
                 TakeDamage(totalDamage);
             }
@@ -2980,7 +2976,6 @@ namespace JJK_Undertale_Final
             if (b7BurnDuration <= 0f)
             {
                 b7BurnDuration = 0f;
-                b7BurnStacks = 0;
                 b7BurnTickTimer = 0f;
             }
         }
@@ -3046,7 +3041,6 @@ namespace JJK_Undertale_Final
             b7BurnDuration = 0f;
             b7BurnTickTimer = 0f;
             b7BurnTickInterval = 1f;
-            b7BurnStacks = 0;
 
             b7LavaDamageTimer = 0f;
         }
@@ -4298,8 +4292,8 @@ namespace JJK_Undertale_Final
             }
             if (battle == Battle.b7 && b7BurnDuration > 0f)
             {
-                int damagePerTick = (b7DomainActive ? 3 : 2) * b7BurnStacks;
-                _spriteBatch.DrawString(stagesFont, "BURNING x" + b7BurnStacks, new Vector2(50, y), Color.OrangeRed);
+                int damagePerTick = b7DomainActive ? 3 : 2;
+                _spriteBatch.DrawString(stagesFont, "BURNING", new Vector2(50, y), Color.OrangeRed);
                 y += 40;
                 _spriteBatch.DrawString(stagesFont, "-" + damagePerTick + "HP/sec", new Vector2(50, y), Color.Orange);
                 y += 40;
