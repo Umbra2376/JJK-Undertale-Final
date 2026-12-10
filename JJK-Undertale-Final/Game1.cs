@@ -2970,7 +2970,7 @@ namespace JJK_Undertale_Final
                 int damagePerTick = b7DomainActive ? 3 : 2;
                 int totalDamage = damagePerTick;
 
-                TakeDamage(totalDamage);
+                TakeDamage(totalDamage, false);
             }
 
             if (b7BurnDuration <= 0f)
@@ -3741,7 +3741,7 @@ namespace JJK_Undertale_Final
             skipBattleActive = true;
 
             equippedSkills.Add("cleave");
-            equippedSkills.Add("dismantle");
+            equippedSkills.Add("RCT");
             equippedSkills.Add("fuga");
             selectedWeapon = "invertedSpear";
 
@@ -4235,7 +4235,7 @@ namespace JJK_Undertale_Final
                 miracleTurns--;
             charCE = Math.Min(charCEMax, charCE + CERegen);
         }
-        private void TakeDamage(int damage)
+        private void TakeDamage(int damage, bool grantInvincibility = true)
         {
             if (damage <= 0 || charHealth <= 0)
                 return;
@@ -4250,7 +4250,8 @@ namespace JJK_Undertale_Final
                 return;
             }
             charHealth = Math.Max(0, charHealth - damage);
-            invincibilityTime = 1f;
+            if (grantInvincibility)
+                invincibilityTime = 1f;
         }
         private void ResetBattleEffects()
         {
