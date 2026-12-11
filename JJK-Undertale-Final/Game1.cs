@@ -29,6 +29,8 @@ namespace JJK_Undertale_Final
         float shakeIntensity = 0f;
         Vector2 shakeOffset = Vector2.Zero;
         Random shakeRandom = new Random();
+        float scrollPosition = 0f;
+        float scrollSpeed = 200f;
         Texture2D titleImg, dodgeBoxT, dodgeBoxInside, soulSpirteT, charHBarT, enemyHBarT, charCEBarT, emptyBox, punchSelection, weaponSelection, skillSelection, barTexture;
         SpriteFont titleFont, stagesFont;
         Song titleSong, menuSong;
@@ -262,6 +264,7 @@ namespace JJK_Undertale_Final
             backgrounds.Add(Content.Load<Texture2D>("Backgrounds/menuBg"));
             for (int i = 1; i <= 10; i++)
                 backgrounds.Add(Content.Load<Texture2D>("Backgrounds/battle" + i + "Bg"));
+            backgrounds.Add(Content.Load<Texture2D>("Backgrounds/battle10MoveBg"));
             backgrounds.Add(Content.Load<Texture2D>("Backgrounds/loseBg"));
 
             skillIcons.Add(Content.Load<Texture2D>("SkillIcons/explodingFleshIcon"));
@@ -385,6 +388,8 @@ namespace JJK_Undertale_Final
         protected override void Update(GameTime gameTime)
         {
             UpdateScreenShake(gameTime);
+            if (battle == Battle.b10 && (screen == Screen.Battle || screen == Screen.Select))
+                Scrollb10Bg(gameTime);
 
             gamePadOld = gamePadCurrent;
             gamePadCurrent = GamePad.GetState(PlayerIndex.One);
@@ -2070,7 +2075,7 @@ namespace JJK_Undertale_Final
                 else if (battle == Battle.b8)
                 {
                     _spriteBatch.Draw(backgrounds[8], window, Color.White);
-                    _spriteBatch.Draw(enemyTextures[7], new Rectangle(600, 100, 300, 300), Color.White);
+                    _spriteBatch.Draw(enemyTextures[7], new Rectangle(575, 140, 350, 400), Color.White);
                     _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
                     int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
                     if (enemyBarWidth > 0)
@@ -2119,10 +2124,11 @@ namespace JJK_Undertale_Final
                 }
                 else if (battle == Battle.b10)
                 {
+                    Drawb10Bg();
                     _spriteBatch.Draw(backgrounds[10], window, Color.White);
-                    if (enemyHealth >= 500)
+                    if (enemyHealth > 500)
                         _spriteBatch.Draw(enemyTextures[9], new Rectangle(600, 100, 300, 300), Color.White);
-                    else if (enemyHealth < 500)
+                    else if (enemyHealth <= 500)
                         _spriteBatch.Draw(enemyTextures[10], new Rectangle(600, 100, 300, 300), Color.White);
                     _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
                     int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
@@ -2447,10 +2453,11 @@ namespace JJK_Undertale_Final
                 }
                 else if (battle == Battle.b10)
                 {
+                    Drawb10Bg();
                     _spriteBatch.Draw(backgrounds[10], window, Color.White);
-                    if (enemyHealth >= 500)
+                    if (enemyHealth > 500)
                         _spriteBatch.Draw(enemyTextures[9], new Rectangle(600, 100, 300, 300), Color.White);
-                    else if (enemyHealth < 500)
+                    else if (enemyHealth <= 500)
                         _spriteBatch.Draw(enemyTextures[10], new Rectangle(600, 100, 300, 300), Color.White);
                     _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
                     int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
@@ -2590,7 +2597,7 @@ namespace JJK_Undertale_Final
             }
             else if (screen == Screen.Lose)
             {
-                _spriteBatch.Draw(backgrounds[11], window, Color.White);
+                _spriteBatch.Draw(backgrounds[12], window, Color.White);
                 _spriteBatch.DrawString(titleFont, "Press START/Space to restart", new Vector2(skipOption.X - 50, skipOption.Y), Color.White);
             }
             _spriteBatch.End();
@@ -3860,6 +3867,7 @@ namespace JJK_Undertale_Final
             shakeDuration = 0f;
             shakeIntensity = 0f;
             shakeOffset = Vector2.Zero;
+            scrollPosition = 0f;
 
             particleTime = 0f;
             particleEngine.Enabled = false;
@@ -4263,6 +4271,7 @@ namespace JJK_Undertale_Final
 
             invincibilityTime = 0f;
             ResetB7Battle();
+            scrollPosition = 0f;
         }
         private void DrawCursedEnergy()
         {
@@ -4371,6 +4380,20 @@ namespace JJK_Undertale_Final
                 movement.Normalize();
 
             return movement;
+        }
+        void Scrollb10Bg(GameTime gameTime)
+        {
+            float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+            scrollPosition += scrollSpeed * dt;
+            scrollPosition %= window.Width;
+        }
+        void Drawb10Bg()
+        {
+            int x = (int)scrollPosition;
+
+            _spriteBatch.Draw(backgrounds[11], new Rectangle(-x, 0, window.Width, window.Height / 2 + 60), Color.White);
+            _spriteBatch.Draw(backgrounds[11], new Rectangle(window.Width - x, 0, window.Width, window.Height / 2 + 60), Color.White);
         }
     }
 }
