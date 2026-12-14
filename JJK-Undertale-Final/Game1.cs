@@ -140,6 +140,9 @@ namespace JJK_Undertale_Final
         float b7LavaDamageTimer = 0f;
         float b7LavaDamageInterval = 1.25f;
 
+        Texture2D b8Curse1, b8Curse2, b8GravityCurse, b8CentipedeHead, b8CentipedeBody, b8UzumakiBeam, b8UzumakiResidual, b8BlackHole;
+        List<Texture2D> uzumakiFrames = new List<Texture2D>();
+
         float b3AttackTimer = 0f;
         float b3AttackInterval = 2.5f;
         bool b3WingKingNext = true;
