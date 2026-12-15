@@ -27,15 +27,17 @@ namespace JJK_Undertale_Final
         {
             get
             {
-                if (_type == ProjectileType.Uzumaki) return 35;
-                if (_type == ProjectileType.Pillar) return 20;
-                if (_type == ProjectileType.Centipede) return 25;
+                if (_type == ProjectileType.Uzumaki) 
+                    return 35;
+                if (_type == ProjectileType.Pillar) 
+                    return 20;
+                if (_type == ProjectileType.Centipede) 
+                    return 25;
                 return 15;
             }
         }
 
-        public b8Projectile(ProjectileType type, Vector2 position, Vector2 direction,
-            Texture2D texture, Rectangle dodgeBox, int width, int height, float speed)
+        public b8Projectile(ProjectileType type, Vector2 position, Vector2 direction, Texture2D texture, Rectangle dodgeBox, int width, int height, float speed, float rotation = 0f)
         {
             _type = type;
             _position = position;
@@ -45,6 +47,7 @@ namespace JJK_Undertale_Final
             _width = width;
             _height = height;
             _speed = speed;
+            _rotation = rotation;
         }
 
         public b8Projectile(Texture2D head, Texture2D body, Rectangle dodgeBox, bool reverse)
@@ -69,7 +72,8 @@ namespace JJK_Undertale_Final
         private Vector2 DirectionTo(Vector2 from, Vector2 to)
         {
             Vector2 direction = to - from;
-            if (direction.LengthSquared() > 0.001f) direction.Normalize();
+            if (direction.LengthSquared() > 0.001f) 
+                direction.Normalize();
             return direction;
         }
 
@@ -99,18 +103,20 @@ namespace JJK_Undertale_Final
             if (_type == ProjectileType.Centipede)
             {
                 _position = CentipedePosition(0);
-                if (_timer * 180f > _dodgeBox.Width + 70 + 7 * 32) _isFinished = true;
+                if (_timer * 180f > _dodgeBox.Width + 70 + 7 * 32) 
+                    _isFinished = true;
             }
             else if (_type == ProjectileType.BlackHole)
             {
-                if (_timer >= 6f) _isFinished = true;
+                if (_timer >= 6f) 
+                    _isFinished = true;
             }
             else if (_type == ProjectileType.GravityCircle)
             {
                 _angle = _timer * 1.4f + _direction.X;
-                _position = centre + new Vector2((float)Math.Cos(_angle) * (_dodgeBox.Width / 2f - 45),
-                    (float)Math.Sin(_angle) * (_dodgeBox.Height / 2f - 45));
-                if (_timer >= 15f) _isFinished = true;
+                _position = centre + new Vector2((float)Math.Cos(_angle) * (_dodgeBox.Width / 2f - 45), (float)Math.Sin(_angle) * (_dodgeBox.Height / 2f - 45));
+                if (_timer >= 15f)
+                    _isFinished = true;
             }
             else if (_type == ProjectileType.Uzumaki)
             {
@@ -121,25 +127,29 @@ namespace JJK_Undertale_Final
                 }
                 else
                     _rotation = _fireAngle + MathHelper.Lerp(0f, MathHelper.Pi * 1.5f, MathHelper.Clamp((_timer - FireTime) / 4.5f, 0f, 1f));
-                if (_timer >= 14.5f) _isFinished = true;
+                if (_timer >= 14.5f) 
+                    _isFinished = true;
             }
             else if (_type == ProjectileType.AbsorbedCurse)
             {
                 _target = centre;
-                if (Vector2.Distance(_position, _target) <= _speed * dt + 25f) _isFinished = true;
-                else _position += DirectionTo(_position, _target) * _speed * dt;
+                if (Vector2.Distance(_position, _target) <= _speed * dt + 25f) 
+                    _isFinished = true;
+                else 
+                    _position += DirectionTo(_position, _target) * _speed * dt;
             }
             else
             {
                 _position += _direction * _speed * dt;
-                if (_position.X < _dodgeBox.Left - 180 || _position.X > _dodgeBox.Right + 180 ||
-                    _position.Y < _dodgeBox.Top - 180 || _position.Y > _dodgeBox.Bottom + 180) _isFinished = true;
+                if (_position.X < _dodgeBox.Left - 180 || _position.X > _dodgeBox.Right + 180 || _position.Y < _dodgeBox.Top - 180 || _position.Y > _dodgeBox.Bottom + 180) 
+                    _isFinished = true;
             }
         }
 
         public Vector2 Pull(Vector2 soulPosition)
         {
-            if (_isFinished) return Vector2.Zero;
+            if (_isFinished) 
+                return Vector2.Zero;
             if (_type == ProjectileType.BlackHole || _type == ProjectileType.GravityCircle)
             {
                 float distance = Vector2.Distance(soulPosition, _position);
@@ -158,10 +168,14 @@ namespace JJK_Undertale_Final
         {
             Vector2 direction = BeamDirection;
             float x = float.MaxValue, y = float.MaxValue;
-            if (direction.X > 0.001f) x = (_dodgeBox.Right - _position.X) / direction.X;
-            else if (direction.X < -0.001f) x = (_dodgeBox.Left - _position.X) / direction.X;
-            if (direction.Y > 0.001f) y = (_dodgeBox.Bottom - _position.Y) / direction.Y;
-            else if (direction.Y < -0.001f) y = (_dodgeBox.Top - _position.Y) / direction.Y;
+            if (direction.X > 0.001f) 
+                x = (_dodgeBox.Right - _position.X) / direction.X;
+            else if (direction.X < -0.001f) 
+                x = (_dodgeBox.Left - _position.X) / direction.X;
+            if (direction.Y > 0.001f) 
+                y = (_dodgeBox.Bottom - _position.Y) / direction.Y;
+            else if (direction.Y < -0.001f) 
+                y = (_dodgeBox.Top - _position.Y) / direction.Y;
             return Math.Min(x, y);
         }
 
@@ -188,23 +202,20 @@ namespace JJK_Undertale_Final
             if (_type == ProjectileType.Centipede)
             {
                 for (int i = 0; i < 8; i++)
-                    if (MakeHitbox(CentipedePosition(i), 30, 30).Intersects(soulHitbox)) return true;
+                    if (MakeHitbox(CentipedePosition(i), 30, 30).Intersects(soulHitbox)) 
+                        return true;
                 return false;
             }
             if (_type == ProjectileType.BlackHole || _type == ProjectileType.GravityCircle)
                 return MakeHitbox(_position, 24, 24).Intersects(soulHitbox);
             return Hitbox.Intersects(soulHitbox);
         }
-
-        // Clips rectangular sprites to the dodge box.
         private void DrawInside(SpriteBatch spriteBatch, Texture2D texture, Rectangle destination, Color color)
         {
             Rectangle visible = Rectangle.Intersect(destination, _dodgeBox);
-            if (visible.Width <= 0 || visible.Height <= 0) return;
-            Rectangle source = new Rectangle((visible.X - destination.X) * texture.Width / destination.Width,
-                (visible.Y - destination.Y) * texture.Height / destination.Height,
-                Math.Max(1, visible.Width * texture.Width / destination.Width),
-                Math.Max(1, visible.Height * texture.Height / destination.Height));
+            if (visible.Width <= 0 || visible.Height <= 0) 
+                return;
+            Rectangle source = new Rectangle((visible.X - destination.X) * texture.Width / destination.Width, (visible.Y - destination.Y) * texture.Height / destination.Height, Math.Max(1, visible.Width * texture.Width / destination.Width), Math.Max(1, visible.Height * texture.Height / destination.Height));
             spriteBatch.Draw(texture, visible, source, color);
         }
 
@@ -222,12 +233,17 @@ namespace JJK_Undertale_Final
                 if (_timer >= 8f)
                 {
                     float thickness = IsFiring ? 72f : 8f;
-                    spriteBatch.Draw(_beamTexture, _position, null, IsFiring ? Color.White : Color.White * 0.35f,
-                        _rotation, new Vector2(0, _beamTexture.Height / 2f),
-                        new Vector2(BeamLength() / _beamTexture.Width, thickness / _beamTexture.Height), SpriteEffects.None, 0f);
+                    spriteBatch.Draw(_beamTexture, _position, null, IsFiring ? Color.White : Color.White * 0.35f, _rotation, new Vector2(0, _beamTexture.Height / 2f), new Vector2(BeamLength() / _beamTexture.Width, thickness / _beamTexture.Height), SpriteEffects.None, 0f);
                 }
                 int frame = (int)(_timer / 0.1f) % _frames.Count;
                 DrawInside(spriteBatch, _frames[frame], MakeHitbox(_position, size, size), Color.White);
+            }
+            else if (_type == ProjectileType.Pillar)
+            {
+                bool sideways = _rotation == MathHelper.PiOver2 || _rotation == -MathHelper.PiOver2;
+                Vector2 origin = new Vector2( _texture.Width / 2f, _texture.Height / 2f);
+                Vector2 scale = new Vector2((sideways ? _height : _width) / (float)_texture.Width, (sideways ? _width : _height) / (float)_texture.Height);
+                spriteBatch.Draw(_texture, _position, null, Color.White, _rotation, origin, scale, SpriteEffects.None, 0f);
             }
             else
                 DrawInside(spriteBatch, _texture, Hitbox, Color.White);

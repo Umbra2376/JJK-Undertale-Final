@@ -89,11 +89,13 @@ namespace JJK_Undertale_Final
         List<b7Projectile> b7Projectiles = new List<b7Projectile>();
         List<Texture2D> supernovaFrames = new List<Texture2D>();
         List<Texture2D> mahitoSliceFrames = new List<Texture2D>();
+        List<Texture2D> uzumakiFrames = new List<Texture2D>();
         Texture2D chosoHands, chosoCharge, chosoBeam;
         Texture2D kurourushiRoach, kurourushiSlash, kurourushiEgg;
         Texture2D mahitoRockyGround, mahitoWarningCircle, mahitoRockParticle;
         Texture2D jogoEmberInsect, jogoLava, jogoMoltenBarrage, jogoDomainFireball, jogoDomainGround, jogoDomainActivation;
         Song jogoDomainSpeak;
+        Texture2D b8Curse1, b8Curse2, b8GravityCurse, b8CentipedeHead, b8CentipedeBody, b8UzumakiBeam, b8UzumakiResidual, b8BlackHole;
 
         int battleSkillIndex = 0;
         bool choosingBattleSkill = false;
@@ -141,8 +143,22 @@ namespace JJK_Undertale_Final
         float b7LavaDamageTimer = 0f;
         float b7LavaDamageInterval = 1.25f;
 
-        Texture2D b8Curse1, b8Curse2, b8GravityCurse, b8CentipedeHead, b8CentipedeBody, b8UzumakiBeam, b8UzumakiResidual, b8BlackHole;
-        List<Texture2D> uzumakiFrames = new List<Texture2D>();
+        enum B8Attack
+        {
+            gravity, curses, uzumaki
+        }
+        B8Attack b8Attack = B8Attack.gravity;
+        List<b8Projectile> b8Projectiles = new List<b8Projectile>();
+        bool b8Started = false;
+        float b8Elapsed = 0f;
+        float b8PillarTimer = 0.8f;
+        float b8CurseTimer = 0.7f;
+        float b8SpecialTimer = 4f;
+        float b8ResidualTimer = 0f;
+        float b8GravitySpeed = 0f;
+        Vector2 b8SoulPosition = Vector2.Zero;
+        Vector2 b8Gravity = Vector2.UnitY;
+        readonly Vector2[] b8GravityDirections = {Vector2.UnitY, -Vector2.UnitY, -Vector2.UnitX, Vector2.UnitX};
 
         float b3AttackTimer = 0f;
         float b3AttackInterval = 2.5f;
@@ -366,7 +382,7 @@ namespace JJK_Undertale_Final
             b8CentipedeHead = Content.Load<Texture2D>("EnemyMoves/b8Attack1b");
             b8CentipedeBody = Content.Load<Texture2D>("EnemyMoves/b8Attack1c");
             b8UzumakiBeam = Content.Load<Texture2D>("EnemyMoves/b8AttackBeam");
-            b8UzumakiResidual = Content.Load<Texture2D>("EnemyMoves/b8AttackResidual");
+            b8UzumakiResidual = Content.Load<Texture2D>("EnemyMoves/b8BeamResidual");
             b8BlackHole = Content.Load<Texture2D>("EnemyMoves/b8BlackHole");
             uzumakiFrames.Add(Content.Load<Texture2D>("EnemyMoves/b8Attack3a"));
             uzumakiFrames.Add(Content.Load<Texture2D>("EnemyMoves/b8Attack3b"));
@@ -2115,7 +2131,7 @@ namespace JJK_Undertale_Final
                         projectile.Draw(_spriteBatch);
                     if (b8Attack == B8Attack.gravity)
                     {
-                        string gravityText = b8Gravity == 1 ? "Gravity: DOWN" : "Gravity: UP";
+                        string gravityText = b8Gravity.Y > 0 ? "Gravity: DOWN" : b8Gravity.Y < 0 ? "Gravity: UP" : b8Gravity.X < 0 ? "Gravity: LEFT" : "Gravity: RIGHT";
                         _spriteBatch.DrawString(stagesFont, gravityText + " | SPACE / A to jump", new Vector2(dodgeBoxR.Left, dodgeBoxR.Bottom + 5), Color.Cyan);
                     }
                     if (invincibilityTime <= 0f || (int)(invincibilityTime * 10) % 2 == 0)
@@ -3050,33 +3066,62 @@ namespace JJK_Undertale_Final
                 direction.Normalize();
             return direction;
         }
-
         Vector2 B8EdgePosition()
         {
             int side = random.Next(4);
-            if (side == 0) return new Vector2(dodgeBoxR.Left - 25, random.Next(dodgeBoxR.Top, dodgeBoxR.Bottom));
-            if (side == 1) return new Vector2(dodgeBoxR.Right + 25, random.Next(dodgeBoxR.Top, dodgeBoxR.Bottom));
-            if (side == 2) return new Vector2(random.Next(dodgeBoxR.Left, dodgeBoxR.Right), dodgeBoxR.Top - 25);
+            if (side == 0) 
+                return new Vector2(dodgeBoxR.Left - 25, random.Next(dodgeBoxR.Top, dodgeBoxR.Bottom));
+            if (side == 1) 
+                return new Vector2(dodgeBoxR.Right + 25, random.Next(dodgeBoxR.Top, dodgeBoxR.Bottom));
+            if (side == 2) 
+                return new Vector2(random.Next(dodgeBoxR.Left, dodgeBoxR.Right), dodgeBoxR.Top - 25);
             return new Vector2(random.Next(dodgeBoxR.Left, dodgeBoxR.Right), dodgeBoxR.Bottom + 25);
         }
-
         void SpawnB8Curse(Texture2D texture, bool absorbed, Vector2 soulPosition)
         {
             Vector2 position = B8EdgePosition();
             b8Projectile.ProjectileType type = absorbed ? b8Projectile.ProjectileType.AbsorbedCurse : b8Projectile.ProjectileType.Curse;
-            b8Projectiles.Add(new b8Projectile(type, position, B8Direction(position, soulPosition),
-                texture, dodgeBoxR, 44, 44, absorbed ? 190f : 220f));
+            b8Projectiles.Add(new b8Projectile(type, position, B8Direction(position, soulPosition), texture, dodgeBoxR, 44, 44, absorbed ? 190f : 220f));
         }
-
         void SpawnB8Pillar()
         {
-            int height = random.Next(55, 115);
-            int width = random.Next(42, 76);
-            bool fromLeft = random.Next(2) == 0;
-            Vector2 position = new Vector2(fromLeft ? dodgeBoxR.Left - width : dodgeBoxR.Right + width,
-                b8Gravity == 1 ? dodgeBoxR.Bottom - height / 2f : dodgeBoxR.Top + height / 2f);
-            b8Projectiles.Add(new b8Projectile(b8Projectile.ProjectileType.Pillar, position,
-                new Vector2(fromLeft ? 1 : -1, 0), b8GravityCurse, dodgeBoxR, width, height, 190f));
+            int depth = random.Next(55, 115);
+            int thickness = random.Next(42, 76);
+            bool forward = random.Next(2) == 0;
+            bool vertical = b8Gravity.Y != 0f;
+            int width = vertical ? thickness : depth;
+            int height = vertical ? depth : thickness;
+            Vector2 position, direction;
+            if (vertical)
+            {
+                position = new Vector2(forward ? dodgeBoxR.Left - width : dodgeBoxR.Right + width, b8Gravity.Y > 0 ? dodgeBoxR.Bottom - height / 2f : dodgeBoxR.Top + height / 2f);
+                direction = new Vector2(forward ? 1 : -1, 0);
+            }
+            else
+            {
+                position = new Vector2(b8Gravity.X > 0 ? dodgeBoxR.Right - width / 2f : dodgeBoxR.Left + width / 2f, forward ? dodgeBoxR.Top - height : dodgeBoxR.Bottom + height);
+                direction = new Vector2(0, forward ? 1 : -1);
+            }
+            float rotation = 0f;
+            if (b8Gravity.Y > 0)
+                rotation = 0f;
+            else if (b8Gravity.Y < 0)
+                rotation = MathHelper.Pi;
+            else if (b8Gravity.X < 0)
+                rotation = MathHelper.PiOver2;
+            else if (b8Gravity.X > 0)
+                rotation = -MathHelper.PiOver2;
+            b8Projectiles.Add(new b8Projectile(b8Projectile.ProjectileType.Pillar, position, direction, b8GravityCurse, dodgeBoxR, width, height, 190f, rotation));
+        }
+        bool B8Grounded()
+        {
+            if (b8Gravity.Y > 0) 
+                return b8SoulPosition.Y >= dodgeBoxR.Bottom - 20;
+            if (b8Gravity.Y < 0) 
+                return b8SoulPosition.Y <= dodgeBoxR.Top;
+            if (b8Gravity.X > 0) 
+                return b8SoulPosition.X >= dodgeBoxR.Right - 20;
+            return b8SoulPosition.X <= dodgeBoxR.Left;
         }
         void UpdateB8Attacks(GameTime gameTime, float currentSpeed)
         {
@@ -3092,8 +3137,7 @@ namespace JJK_Undertale_Final
                 {
                     b8Projectiles.Add(new b8Projectile(centre, uzumakiFrames, b8UzumakiBeam, dodgeBoxR));
                     for (int i = 0; i < 2; i++)
-                        b8Projectiles.Add(new b8Projectile(b8Projectile.ProjectileType.GravityCircle,
-                            centre, new Vector2(i * MathHelper.Pi, 0), b8BlackHole, dodgeBoxR, 70, 70, 0f));
+                        b8Projectiles.Add(new b8Projectile(b8Projectile.ProjectileType.GravityCircle, centre, new Vector2(i * MathHelper.Pi, 0), b8BlackHole, dodgeBoxR, 70, 70, 0f));
                 }
             }
             b8Elapsed += dt;
@@ -3105,22 +3149,20 @@ namespace JJK_Undertale_Final
             Vector2 movement = GetMovement();
             if (b8Attack == B8Attack.gravity)
             {
-                // Reverse gravity every four seconds. Jump away from the active floor.
-                int gravity = (int)(b8Elapsed / 4f) % 2 == 0 ? 1 : -1;
+                Vector2 gravity = b8GravityDirections[Math.Min(3, (int)(b8Elapsed / 4f))];
                 if (gravity != b8Gravity)
                 {
                     b8Gravity = gravity;
-                    b8VerticalSpeed = 0f;
+                    b8GravitySpeed = 0f;
                 }
-                bool grounded = b8Gravity == 1 ? b8SoulPosition.Y >= dodgeBoxR.Bottom - 20 : b8SoulPosition.Y <= dodgeBoxR.Top;
-                bool jump = StartPressed() || UpPressed() || BackPressed();
+                bool grounded = B8Grounded();
+                if (grounded && b8GravitySpeed > 0f) b8GravitySpeed = 0f;
+                bool jump = (keyboardCurrent.IsKeyDown(Keys.Space) && keyboardOld.IsKeyUp(Keys.Space)) || (gamePadCurrent.Buttons.B == ButtonState.Pressed && gamePadOld.Buttons.B == ButtonState.Released);
                 if (grounded && jump)
-                    b8VerticalSpeed = -b8Gravity * 520f;
-                b8VerticalSpeed += b8Gravity * 950f * dt;
-                b8SoulPosition.X += movement.X * currentSpeed * dt;
-                b8SoulPosition.Y += b8VerticalSpeed * dt;
-                if (b8SoulPosition.Y <= dodgeBoxR.Top || b8SoulPosition.Y >= dodgeBoxR.Bottom - 20)
-                    b8VerticalSpeed = 0f;
+                    b8GravitySpeed = -520f;
+                b8GravitySpeed += 950f * dt;
+                Vector2 sideways = movement - b8Gravity * Vector2.Dot(movement, b8Gravity);
+                b8SoulPosition += (sideways * currentSpeed + b8Gravity * b8GravitySpeed) * dt;
                 if (b8PillarTimer >= 1.25f)
                 {
                     SpawnB8Pillar();
@@ -3145,10 +3187,8 @@ namespace JJK_Undertale_Final
                     if (b8SpecialTimer >= 5f)
                     {
                         b8Projectiles.Add(new b8Projectile(b8CentipedeHead, b8CentipedeBody, dodgeBoxR, random.Next(2) == 0));
-                        Vector2 hole = new Vector2(random.Next(dodgeBoxR.Left + 60, dodgeBoxR.Right - 60),
-                            random.Next(dodgeBoxR.Top + 45, dodgeBoxR.Bottom - 45));
-                        b8Projectiles.Add(new b8Projectile(b8Projectile.ProjectileType.BlackHole,
-                            hole, Vector2.Zero, b8BlackHole, dodgeBoxR, 90, 90, 0f));
+                        Vector2 hole = new Vector2(random.Next(dodgeBoxR.Left + 60, dodgeBoxR.Right - 60), random.Next(dodgeBoxR.Top + 45, dodgeBoxR.Bottom - 45));
+                        b8Projectiles.Add(new b8Projectile(b8Projectile.ProjectileType.BlackHole, hole, Vector2.Zero, b8BlackHole, dodgeBoxR, 90, 90, 0f));
                         b8SpecialTimer = 0f;
                     }
                 }
@@ -3253,8 +3293,8 @@ namespace JJK_Undertale_Final
             b8CurseTimer = 0.7f;
             b8SpecialTimer = 4f;
             b8ResidualTimer = 0f;
-            b8VerticalSpeed = 0f;
-            b8Gravity = 1;
+            b8GravitySpeed = 0f;
+            b8Gravity = Vector2.UnitY;
             b8Started = false;
         }
         void AddSkillandWeapons()
