@@ -22,7 +22,6 @@ namespace JJK_Undertale_Final
         private int _width, _height;
         private bool _reverse;
         public const float FireTime = 10f;
-
         public int Damage
         {
             get
@@ -36,7 +35,6 @@ namespace JJK_Undertale_Final
                 return 15;
             }
         }
-
         public b8Projectile(ProjectileType type, Vector2 position, Vector2 direction, Texture2D texture, Rectangle dodgeBox, int width, int height, float speed, float rotation = 0f)
         {
             _type = type;
@@ -49,7 +47,6 @@ namespace JJK_Undertale_Final
             _speed = speed;
             _rotation = rotation;
         }
-
         public b8Projectile(Texture2D head, Texture2D body, Rectangle dodgeBox, bool reverse)
         {
             _type = ProjectileType.Centipede;
@@ -59,7 +56,6 @@ namespace JJK_Undertale_Final
             _reverse = reverse;
             _position = CentipedePosition(0);
         }
-
         public b8Projectile(Vector2 position, List<Texture2D> frames, Texture2D beam, Rectangle dodgeBox)
         {
             _type = ProjectileType.Uzumaki;
@@ -68,7 +64,6 @@ namespace JJK_Undertale_Final
             _beamTexture = beam;
             _dodgeBox = dodgeBox;
         }
-
         private Vector2 DirectionTo(Vector2 from, Vector2 to)
         {
             Vector2 direction = to - from;
@@ -76,7 +71,6 @@ namespace JJK_Undertale_Final
                 direction.Normalize();
             return direction;
         }
-
         private Vector2 CentipedePosition(int segment)
         {
             float distance = _timer * 180f - segment * 32f;
@@ -84,17 +78,14 @@ namespace JJK_Undertale_Final
             float y = _dodgeBox.Center.Y + (float)Math.Sin(distance / 85f) * (_dodgeBox.Height / 2f - 35f);
             return new Vector2(x, y);
         }
-
         public bool IsFiring
         {
             get { return _type == ProjectileType.Uzumaki && _timer >= FireTime && !_isFinished; }
         }
-
         public Vector2 BeamDirection
         {
             get { return new Vector2((float)Math.Cos(_rotation), (float)Math.Sin(_rotation)); }
         }
-
         public void Update(GameTime gameTime, Vector2 soulPosition)
         {
             float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
@@ -145,10 +136,9 @@ namespace JJK_Undertale_Final
                     _isFinished = true;
             }
         }
-
         public Vector2 Pull(Vector2 soulPosition)
         {
-            if (_isFinished) 
+            if (_isFinished)
                 return Vector2.Zero;
             if (_type == ProjectileType.BlackHole || _type == ProjectileType.GravityCircle)
             {
@@ -163,7 +153,6 @@ namespace JJK_Undertale_Final
             }
             return Vector2.Zero;
         }
-
         private float BeamLength()
         {
             Vector2 direction = BeamDirection;
@@ -178,17 +167,14 @@ namespace JJK_Undertale_Final
                 y = (_dodgeBox.Top - _position.Y) / direction.Y;
             return Math.Min(x, y);
         }
-
         private Rectangle MakeHitbox(Vector2 position, int width, int height)
         {
             return new Rectangle((int)position.X - width / 2, (int)position.Y - height / 2, width, height);
         }
-
         public Rectangle Hitbox
         {
             get { return MakeHitbox(_position, _width, _height); }
         }
-
         public bool Collides(Rectangle soulHitbox)
         {
             if (_isFinished) return false;
@@ -218,7 +204,6 @@ namespace JJK_Undertale_Final
             Rectangle source = new Rectangle((visible.X - destination.X) * texture.Width / destination.Width, (visible.Y - destination.Y) * texture.Height / destination.Height, Math.Max(1, visible.Width * texture.Width / destination.Width), Math.Max(1, visible.Height * texture.Height / destination.Height));
             spriteBatch.Draw(texture, visible, source, color);
         }
-
         public void Draw(SpriteBatch spriteBatch)
         {
             if (_isFinished) return;

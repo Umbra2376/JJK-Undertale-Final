@@ -2437,7 +2437,7 @@ namespace JJK_Undertale_Final
                 else if (battle == Battle.b8)
                 {
                     _spriteBatch.Draw(backgrounds[8], window, Color.White);
-                    _spriteBatch.Draw(enemyTextures[7], new Rectangle(600, 100, 300, 300), Color.White);
+                    _spriteBatch.Draw(enemyTextures[7], new Rectangle(575, 140, 350, 400), Color.White);
                     _spriteBatch.Draw(barTexture, enemyHBarR, Color.DarkRed);
                     int enemyBarWidth = (int)(enemyHBarR.Width * ((float)enemyHealth / enemyHealthMax));
 
@@ -2552,6 +2552,14 @@ namespace JJK_Undertale_Final
                     _spriteBatch.DrawString(titleFont, "You have defeated Kurourushi and got rewards!", new Vector2(190, 35), Color.White);
                 else if (battle == Battle.b6)
                     _spriteBatch.DrawString(titleFont, "You have defeated Mahito and got rewards!", new Vector2(205, 35), Color.White);
+                else if (battle == Battle.b7)
+                    _spriteBatch.DrawString(titleFont, "You have defeated Jogo and got rewards!", new Vector2(210, 35), Color.White);
+                else if (battle == Battle.b8)
+                    _spriteBatch.DrawString(titleFont, "You have defeated Kenjaku and got rewards!", new Vector2(200, 35), Color.White);
+                else if (battle == Battle.b9)
+                    _spriteBatch.DrawString(titleFont, "You have defeated Mahoraga and got rewards!", new Vector2(200, 35), Color.White);
+                else if (battle == Battle.b10)
+                    _spriteBatch.DrawString(titleFont, "You have defeated Sukuna and got rewards!", new Vector2(210, 35), Color.White);
                 _spriteBatch.DrawString(titleFont, "Press A/Enter to accept rewards then START/Space", new Vector2(70, 90), Color.White);
                 DrawRewards();
             }
@@ -2656,7 +2664,7 @@ namespace JJK_Undertale_Final
         {
             if (titleTime <= 22f)
             {
-                _spriteBatch.DrawString(titleFont, "Press Enter / Select to skip", skipOption, Color.White * 0.5f);
+                _spriteBatch.DrawString(titleFont, "Press Enter / A to skip", skipOption, Color.White * 0.5f);
                 _spriteBatch.DrawString(titleFont, "Welcome to the Culling Games!", openingText, Color.White);
                 _spriteBatch.DrawString(titleFont, "Curses are going around like crazy!", new Vector2(openingText.X, openingText.Y + 300), Color.White);
                 _spriteBatch.DrawString(titleFont, "It's your job to stop them.", new Vector2(openingText.X, openingText.Y + 500), Color.White);
@@ -2687,8 +2695,8 @@ namespace JJK_Undertale_Final
 
                 string controllerControls =
                     "Move: Joystick\n\n" +
-                    "Select: B\n\n" +
-                    "Back: A\n\n" +
+                    "Select: A\n\n" +
+                    "Back: B\n\n" +
                     "Pause: Z(on back of controller)\n\n" +
                     "Skip Battle: LB(button on top of controller)\n\n" +
                     "Start: START";
