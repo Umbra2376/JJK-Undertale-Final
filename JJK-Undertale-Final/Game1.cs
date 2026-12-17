@@ -133,7 +133,7 @@ namespace JJK_Undertale_Final
         float b7AttackTimer = 0f;
         float b7AttackElapsed = 0f;
         float b7InsectInterval = 2f;
-        float b7MoltenInterval = 0.45f;
+        float b7MoltenInterval = 0.4f;
         float b7DomainInterval = 0.5f;
         int b7MaxInsects = 5;
         Rectangle b7SafeBox;
@@ -2943,10 +2943,10 @@ namespace JJK_Undertale_Final
 
                 Vector2 position = new Vector2(x, dodgeBoxR.Top - 60);
                 Vector2 direction = Vector2.UnitY;
-                float speed = random.Next(300, 500);
+                float speed = random.Next(500, 800);
 
                 if (b7AttackElapsed >= 10f)
-                    speed *= 1.1f;
+                    speed *= 1.6f;
                 b7Projectiles.Add(new b7Projectile(position, direction, jogoMoltenBarrage, dodgeBoxR, speed, false));
             }
         }
@@ -3176,7 +3176,7 @@ namespace JJK_Undertale_Final
                     SpawnB8Pillar();
                     b8PillarTimer = 0f;
                 }
-                if (b8CurseTimer >= 1.6f)
+                if (b8CurseTimer >= 0.7f)
                 {
                     SpawnB8Curse(b8Curse1, false, soulPosition);
                     b8CurseTimer = 0f;
@@ -3187,7 +3187,7 @@ namespace JJK_Undertale_Final
                 b8SoulPosition += movement * currentSpeed * dt;
                 if (b8Attack == B8Attack.curses)
                 {
-                    if (b8CurseTimer >= 0.95f)
+                    if (b8CurseTimer >= 0.6f)
                     {
                         SpawnB8Curse(b8Curse2, false, soulPosition);
                         b8CurseTimer = 0f;
